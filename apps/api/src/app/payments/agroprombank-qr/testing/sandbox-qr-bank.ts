@@ -3,7 +3,7 @@ import { type IncomingMessage, type Server, type ServerResponse, createServer } 
 
 import { type XmlElement, parseXml, serializeDocument, text, textOf } from '../../agroprombank/xml';
 import { DEFAULT_QR_NAMESPACE, QR_STATE, QR_TERMINAL_PATTERN, type QrServiceFunction } from '../constants';
-import { type QrPaymentRecord, formatRubles, paymentsXml } from '../protocol';
+import { type QrPaymentRecord, formatRubles, paymentStateXml, paymentsXml } from '../protocol';
 
 /**
  * Sandbox stand-in for ЗАО «Агропромбанк» «Мобильный платёж»: the QR web
@@ -303,8 +303,9 @@ export function createSandboxQrBank(options: SandboxQrBankOptions): SandboxQrBan
           fn === 'GetPaymentStateExtId'
             ? findByExternalId(arg('externalid'))
             : (payments.get(arg('qrpaymentid')) ?? null);
-        // An invoice the bank does not know: an empty list.
-        return respond(fn, paymentsXml(payment ? [recordOf(payment)] : []));
+        // A known invoice: its fields straight under <root>, as the live
+        // service answers. One the bank does not know: an empty list.
+        return respond(fn, payment ? paymentStateXml(recordOf(payment)) : paymentsXml([]));
       }
       case 'ReversePayment': {
         const payment = payments.get(arg('paymetid'));
