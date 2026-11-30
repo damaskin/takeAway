@@ -292,41 +292,59 @@ export function formatAppLink(
     .replaceAll('{terminal}', encodeURIComponent(values.terminal));
 }
 
-/** `Payments` XML in the bank's shape — what the sandbox answers and calls back with. */
-export function paymentsXml(records: ReadonlyArray<Partial<QrPaymentRecord> & { pointAddress?: string }>): string {
+type RecordXml = Partial<QrPaymentRecord> & { pointAddress?: string };
+
+/** `Payments` XML in the bank's shape — what the sandbox lists and calls back with. */
+export function paymentsXml(records: ReadonlyArray<RecordXml>): string {
   return serializeDocument(
     element(
       'Payments',
-      records.map((r) =>
-        element(
-          'Payment',
-          [
-            ['qrpaymentid', r.qrPaymentId],
-            ['qrterminalid', r.terminalId],
-            ['currencyabbr', 'RUP'],
-            ['currencycode', r.currencyCode],
-            ['trxreferencenumber', r.rrn],
-            ['transactionamount', r.transactionAmount],
-            ['transactioncurrency', r.transactionCurrency],
-            ['paymentdate', r.paymentDate],
-            ['amount', r.amount],
-            ['state', r.state === null || r.state === undefined ? null : String(r.state)],
-            ['statedescription', r.stateDescription],
-            ['pointaddress', r.pointAddress],
-            ['createdate', r.createDate],
-            ['externalid', r.externalId],
-          ]
-            .filter((pair): pair is [string, string] => typeof pair[1] === 'string')
-            .map(([name, value]) => leaf(name, value)),
-        ),
-      ),
+      records.map((r) => element('Payment', recordFields(r))),
     ),
   );
 }
 
+/**
+ * One invoice's state the way `GetPaymentState` and `GetPaymentStateExtId`
+ * answer it: the fields straight under `<root>`, no `Payment` wrapper (live
+ * service, 2026-11-30).
+ */
+export function paymentStateXml(record: RecordXml): string {
+  return serializeDocument(element('root', recordFields(record)));
+}
+
+function recordFields(r: RecordXml): XmlElement[] {
+  return [
+    ['qrpaymentid', r.qrPaymentId],
+    ['qrterminalid', r.terminalId],
+    ['currencyabbr', 'RUP'],
+    ['currencycode', r.currencyCode],
+    ['trxreferencenumber', r.rrn],
+    ['transactionamount', r.transactionAmount],
+    ['transactioncurrency', r.transactionCurrency],
+    ['paymentdate', r.paymentDate],
+    ['amount', r.amount],
+    ['state', r.state === null || r.state === undefined ? null : String(r.state)],
+    ['statedescription', r.stateDescription],
+    ['pointaddress', r.pointAddress],
+    ['createdate', r.createDate],
+    ['externalid', r.externalId],
+  ]
+    .filter((pair): pair is [string, string] => typeof pair[1] === 'string')
+    .map(([name, value]) => leaf(name, value));
+}
+
+/**
+ * The payment records of a state XML. The callback and `GetPayments` wrap
+ * each in `<Payment>`; `GetPaymentState` and `GetPaymentStateExtId` answer one
+ * record with its fields straight under `<root>` (live service, 2026-11-30) —
+ * an element that holds a `qrpaymentid` itself is that record.
+ */
 function collectPayments(el: XmlElement): XmlElement[] {
   if (localName(el) === 'payment') return [el];
-  return el.children.filter((n): n is XmlElement => n.type === 'element').flatMap(collectPayments);
+  const nested = el.children.filter((n): n is XmlElement => n.type === 'element').flatMap(collectPayments);
+  if (nested.length === 0 && localChild(el, 'qrpaymentid')) return [el];
+  return nested;
 }
 
 function readPaymentRecord(payment: XmlElement): QrPaymentRecord {

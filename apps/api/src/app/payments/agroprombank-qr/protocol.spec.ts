@@ -37,6 +37,43 @@ const DOC_CALLBACK = `<Payments>
     </Payment>
 </Payments>`;
 
+/**
+ * What the live service answered to `GetPaymentStateExtId` on 2026-11-30 for
+ * an invoice we had closed unpaid: one record, its fields straight under
+ * `<root>` — no `Payments`/`Payment` wrapper as in the callback. The login is
+ * masked.
+ */
+const LIVE_STATE = `<?xml version="1.0" encoding="windows-1251" standalone="no"?>
+<root xmlns:dt="urn:schemas-microsoft-com:datatypes">
+	<qrpaymentid>33775349</qrpaymentid>
+	<qrterminalid>QRT085680911056227</qrterminalid>
+	<currencyabbr>RUP</currencyabbr>
+	<currencycode>000</currencycode>
+	<trxreferencenumber />
+	<merchantid>M00021872</merchantid>
+	<paymentdate />
+	<cardid />
+	<clientid />
+	<state>6</state>
+	<createdate>30.11.2026 17:18:50</createdate>
+	<traidingname_en>TAKE AWAY</traidingname_en>
+	<externalid>1100045</externalid>
+	<batch>1</batch>
+	<login>***</login>
+	<epostransactid />
+	<transactiontype />
+	<trxdate />
+	<pan />
+	<expdate />
+	<transactionamount />
+	<transactioncurrency />
+	<aquirermcc />
+	<terminalid />
+	<aquirerid>0001</aquirerid>
+	<creditproduct />
+	<creditterm />
+</root>`;
+
 const SOAP = (body: string): string =>
   '<?xml version="1.0" encoding="utf-8"?><soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" ' +
   `xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><soap:Body>${body}</soap:Body></soap:Envelope>`;
@@ -211,6 +248,42 @@ describe('QR payment protocol', () => {
       expect(parseQrPaymentsResult('GetPaymentStateExtId', empty)).toEqual([]);
       expect(parseQrPayments('callback', '<Payments />')).toEqual([]);
       expect(parseQrPayments('callback', '   ')).toEqual([]);
+    });
+
+    it("reads the live service's state answer: the fields straight under root, escaped as text", () => {
+      const escaped = LIVE_STATE.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const result = readQrResponse(
+        'GetPaymentStateExtId',
+        SOAP(
+          `<GetPaymentStateExtIdResponse xmlns="http://services.agroprombank.com/"><GetPaymentStateExtIdResult>${escaped}</GetPaymentStateExtIdResult></GetPaymentStateExtIdResponse>`,
+        ),
+      );
+      const records = parseQrPaymentsResult('GetPaymentStateExtId', result);
+      expect(records).toHaveLength(1);
+      expect(records[0]).toMatchObject({
+        qrPaymentId: '33775349',
+        terminalId: 'QRT085680911056227',
+        externalId: '1100045',
+        state: 6,
+        rrn: null,
+        amount: null,
+        createDate: '30.11.2026 17:18:50',
+      });
+      expect(selectPaymentRecord(records, '1100045')?.state).toBe(6);
+    });
+
+    it('reads that root shape inlined as elements, and a root without a payment as none', () => {
+      const inline = readQrResponse(
+        'GetPaymentStateExtId',
+        SOAP(
+          `<GetPaymentStateExtIdResponse><GetPaymentStateExtIdResult>${LIVE_STATE.replace(/^<\?xml[^>]*\?>\s*/, '')}</GetPaymentStateExtIdResult></GetPaymentStateExtIdResponse>`,
+        ),
+      );
+      expect(parseQrPaymentsResult('GetPaymentStateExtId', inline)[0]?.qrPaymentId).toBe('33775349');
+      // GetState answers a root of state and description only — not a payment.
+      expect(
+        parseQrPayments('callback', '<root><state>0</state><description>Нет оплаченных платежей</description></root>'),
+      ).toEqual([]);
     });
 
     it('refuses XML that is not well-formed', () => {

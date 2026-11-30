@@ -958,6 +958,28 @@ again. `cardMask` stays `null` for QR.
 10. Where does the money of the QR terminal settle (takeAway's account, as
     with the card terminal), and is the bank's fee the same?
 
+**What the live service showed (2026-11-30, terminal `QRT085680911056227`,
+read-only calls: `GetTerminals`, `GetState`, `GetPaymentState*`,
+`GetQRTerminalLog`, `GetPayments`):**
+
+- `GetPaymentState` and `GetPaymentStateExtId` answer one record with its
+  fields straight under `<root>` — no `Payments`/`Payment` wrapper, unlike the
+  callback and `GetPayments` (answers question 8). Until the fix of
+  2026-11-30 the parser looked for `<Payment>` only, so it read every state
+  as «no invoice» — a paid invoice would have been missed and closed as
+  unpaid.
+- States seen: `1` «Введен» (issued, payable), `6` «Завершен без оплаты»
+  (closed unpaid, after `ClosePaymentExtId`); `2` «Оплачен» from the
+  documentation (question 3, partly).
+- `GetPayments` lists a 1-ruble invoice with `amount`, `transactionamount` and
+  `firstamount` `100` — kopecks (question 4, for unpaid invoices).
+- `GetTerminals`: the terminal is `enabled="1"`, `qrtype="2"`, no fixed
+  amount, merchant `M00021872`; its card terminal is `E1044010`, MCC 4215.
+- Every invoice we issued stayed `1` until we closed it, yet the bank's app
+  answered «Нет доступных счетов для оплаты» to codes
+  `QRT…:1.00:<extid>`, `QRT…::<extid>` and `QRT…:100:<extid>` scanned while
+  the invoice was open. Question 1 stays open: which code the app reads.
+
 ### 12.7 Sandbox
 
 `pnpm agro:mock` also serves the QR web service at `/mobile/QRMobileService.asmx`
