@@ -115,6 +115,16 @@ void main() {
     // Open the product and choose a bigger size.
     await tapWhenVisible(tester, find.text(_product));
     await waitFor(tester, find.byIcon(Icons.close_rounded));
+    // A group of several with a pick is folded on it («Размер · S», since
+    // 2026-12-02); variants come first, so the first header is the size.
+    final groupHeader = find.byWidgetPredicate(
+      (w) => switch (w.key) {
+        ValueKey<String>(:final value) => value.startsWith('group-header-'),
+        _ => false,
+      },
+    );
+    await waitFor(tester, groupHeader);
+    if (find.text(_size).evaluate().isEmpty) await tapWhenVisible(tester, groupHeader);
     await tapWhenVisible(tester, find.text(_size));
 
     // Add → the guest is asked to sign in; the developer sign-in continues the add.

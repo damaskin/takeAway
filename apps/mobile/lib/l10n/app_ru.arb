@@ -563,6 +563,7 @@
   "optionPickRange": "от {min} до {max}",
   "optionIncluded": "{count} в цене",
   "optionPerUnit": "{price} за шт.",
+  "optionNotChosen": "не выбрано",
   "optionsChoose": "Выберите: {groups}",
   "optionsOutOfStock": "Нет в наличии: {options}",
   "optionsCheck": "Проверьте выбор",

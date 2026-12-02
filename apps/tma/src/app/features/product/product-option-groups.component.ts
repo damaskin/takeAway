@@ -62,16 +62,16 @@ function unique(names: ReadonlyArray<string | undefined>): string[] {
  * How a group is drawn:
  * - `single` — a switch or a counter of one option (sugar, ice, «Без
  *   кофеина», «Острый»): just that option's row, its name says it all;
- * - `open` — a variant group, or a list of one: its name over its options,
- *   always open — a variant is what the product is;
- * - `folded` — an add-on group of several: one row with what is picked,
- *   opening in place.
+ * - `open` — a list of one: its name over its option;
+ * - `folded` — a group of several, variant or add-on alike (Maxim, п.2.3,
+ *   2026-12-02): one row with what is picked («Размер · S»), opening in
+ *   place. A group still waiting for a pick opens on its own.
  */
 type GroupLayout = 'open' | 'single' | 'folded';
 
 function layoutOf(group: ProductOptionGroup): GroupLayout {
   if (group.options.length === 1) return group.type === 'A' ? 'open' : 'single';
-  return group.kind === 'VARIANT' ? 'open' : 'folded';
+  return 'folded';
 }
 
 /**

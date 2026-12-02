@@ -1915,6 +1915,9 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String get optionNotChosen => 'не выбрано';
+
+  @override
   String optionsChoose(String groups) {
     return 'Выберите: $groups';
   }

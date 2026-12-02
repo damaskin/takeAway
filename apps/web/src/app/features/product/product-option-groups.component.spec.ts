@@ -167,10 +167,26 @@ describe('ProductOptionGroupsComponent', () => {
     expect(more()?.disabled).toBe(true);
   });
 
+  it('folds a variant group to what is picked, like the add-ons, and opens it on a tap (п.2.3)', async () => {
+    await render(COFFEE_GROUPS);
+    // The size has no default yet: it waits for a pick, so it is open on its own.
+    expect(head('Размер (кофе)')?.getAttribute('aria-expanded')).toBe('true');
+    expect(row('M')).toBeDefined();
+    // The serving is picked by default: one row with the pick.
+    expect(head('Подача')?.getAttribute('aria-expanded')).toBe('false');
+    expect(reads(head('Подача'))).toContain('Горячий');
+    expect(row('Холодный')).toBeUndefined();
+
+    await open('Подача');
+    expect(head('Подача')?.getAttribute('aria-expanded')).toBe('true');
+    expect(row('Холодный')).toBeDefined();
+  });
+
   it('shows ice only while the coffee is iced, and drops it with the condition', async () => {
     await render(COFFEE_GROUPS);
     expect(group('Лёд')).toBeUndefined();
 
+    await open('Подача');
     await tap('Холодный');
     expect(group('Лёд')).toBeDefined();
     row('Лёд')?.querySelector<HTMLButtonElement>('button[aria-label="Больше: Лёд"]')?.click();

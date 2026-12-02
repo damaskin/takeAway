@@ -164,6 +164,9 @@ describe('ProductPage', () => {
   /** Taps the option row named `name` (a variant's radio, an add-on's tick). */
   const pick = async (harness: RouterTestingHarness, name: string) => {
     const el = harness.routeNativeElement as HTMLElement;
+    // Groups of several fold to what is picked (п.2.3): open them all to reach the row.
+    el.querySelectorAll<HTMLButtonElement>('button.head[aria-expanded="false"]').forEach((b) => b.click());
+    await harness.fixture.whenStable();
     Array.from(el.querySelectorAll('[data-testid="option-row"]'))
       .find((r) => text(r.querySelector('.name')) === name)
       ?.querySelector<HTMLInputElement>('input')

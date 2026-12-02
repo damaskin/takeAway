@@ -19,7 +19,14 @@ import '../../shared/widgets/quantity_stepper.dart';
 /// The rules — what a tap does, the bounds — are the API's own
 /// (`toggleOptionPick`, `setOptionQty` in `takeaway_api`); the screen holds
 /// the picks.
-class OptionGroupSection extends StatelessWidget {
+///
+/// A group of several options, variant or add-on alike, folds into one row
+/// that says what is picked («Размер · S») and opens in place (Maxim, п.2.3,
+/// 2026-12-02: «так гораздо удобней»), as on the web site and in the Mini
+/// App. It starts open only while it still waits for a pick; after that it
+/// opens and closes on the customer's taps alone. A group of one is shown as
+/// it is: folding it would hide a single row behind another row.
+class OptionGroupSection extends StatefulWidget {
   const OptionGroupSection({
     required this.group,
     required this.picks,
@@ -40,15 +47,70 @@ class OptionGroupSection extends StatelessWidget {
   final void Function(String optionId, int qty) onQty;
 
   @override
+  State<OptionGroupSection> createState() => _OptionGroupSectionState();
+}
+
+class _OptionGroupSectionState extends State<OptionGroupSection> {
+  /// The options of a folding group are shown. Open from the start only
+  /// when the group still needs a pick, so the screen opens on what has to
+  /// be chosen and every group with a pick reads as one line.
+  late bool _open = widget.missing;
+
+  ProductOptionGroup get _group => widget.group;
+
+  bool get _folds => _group.options.length > 1;
+
+  @override
+  void didUpdateWidget(covariant OptionGroupSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Its pick ran out in a fresher copy of the product and the group has
+    // to be chosen again: it opens as it would have on arrival. Nothing
+    // else opens or closes a group behind the customer's back.
+    if (widget.missing && !oldWidget.missing) _open = true;
+  }
+
+  void _toggleOpen() {
+    HapticFeedback.selectionClick();
+    setState(() => _open = !_open);
+  }
+
+  @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final brand = context.brand;
     final rule = _rule(l10n);
-    // A several-of list that has its maximum takes no more; a one-of list
-    // moves its pick instead.
-    final max = selectBounds(group).max;
-    final picked = group.options.where((o) => (picks[o.id] ?? 0) > 0).length;
-    final full = group.type == OptionGroupType.a && max > 1 && picked >= max;
+    final border = BorderSide(color: widget.missing ? brand.caramel.withValues(alpha: 0.45) : brand.borderLight);
+
+    // A Material of its own, so a row's ripple shows on the card.
+    Widget card(List<Widget> children) => Material(
+      color: brand.foam,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.input), side: border),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+    );
+
+    if (_folds) {
+      return Padding(
+        padding: const EdgeInsets.only(top: Gaps.md),
+        child: card([
+          _header(context, l10n, rule),
+          AnimatedSize(
+            duration: Motion.medium,
+            curve: Motion.emphasized,
+            alignment: Alignment.topCenter,
+            child: _open
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Divider(height: 1, indent: 14, color: brand.borderLight),
+                      ..._rows(context),
+                    ],
+                  )
+                : const SizedBox(width: double.infinity),
+          ),
+        ]),
+      );
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -62,54 +124,118 @@ class OptionGroupSection extends StatelessWidget {
                   spacing: 8,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Text(group.name, style: context.text.titleMedium),
+                    Text(_group.name, style: context.text.titleMedium),
                     if (rule != null) Text(rule, style: context.text.bodySmall?.copyWith(color: brand.textTertiary)),
                   ],
                 ),
               ),
               AnimatedSwitcher(
                 duration: Motion.medium,
-                child: missing ? RequiredBadge(label: l10n.productRequired) : const SizedBox.shrink(),
+                child: widget.missing ? RequiredBadge(label: l10n.productRequired) : const SizedBox.shrink(),
               ),
             ],
           ),
         ),
-        // A Material of its own, so a row's ripple shows on the card.
-        Material(
-          color: brand.foam,
-          clipBehavior: Clip.antiAlias,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(Radii.input),
-            side: BorderSide(color: missing ? brand.caramel.withValues(alpha: 0.45) : brand.borderLight),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final (index, option) in group.options.indexed) ...[
-                if (index > 0) Divider(height: 1, indent: 14, color: brand.borderLight),
-                _OptionRow(
-                  key: ValueKey('option-${option.id}'),
-                  group: group,
-                  option: option,
-                  qty: picks[option.id] ?? 0,
-                  currency: currency,
-                  blocked: full && (picks[option.id] ?? 0) == 0,
-                  onToggle: () => onToggle(option.id),
-                  onQty: (qty) => onQty(option.id, qty),
-                ),
-              ],
-            ],
-          ),
-        ),
+        card(_rows(context)),
       ],
     );
+  }
+
+  /// The row that folds and unfolds the group: its name, what it allows,
+  /// «обязательно» while it waits for a pick, then what is picked
+  /// («· Ваниль, Карамель», «· Сыр ×2») or a muted «· не выбрано».
+  Widget _header(BuildContext context, AppLocalizations l10n, String? rule) {
+    final brand = context.brand;
+    final picked = _pickedSummary();
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        expanded: _open,
+        child: InkWell(
+          key: ValueKey('group-header-${_group.id}'),
+          onTap: _toggleOpen,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 52),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 8, 10, 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(_group.name, style: context.text.titleMedium),
+                        if (rule != null)
+                          Text(rule, style: context.text.bodySmall?.copyWith(color: brand.textTertiary)),
+                        if (widget.missing) RequiredBadge(label: l10n.productRequired),
+                        Text(
+                          '· ${picked ?? l10n.optionNotChosen}',
+                          key: ValueKey('group-picked-${_group.id}'),
+                          style: context.text.bodyMedium?.copyWith(
+                            color: picked == null ? brand.textTertiary : brand.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  AnimatedRotation(
+                    turns: _open ? 0.5 : 0,
+                    duration: Motion.medium,
+                    curve: Motion.emphasized,
+                    child: Icon(Icons.expand_more_rounded, color: brand.textTertiary),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// What is picked, as the web says it: «Ваниль, Карамель», a counted
+  /// option with its count («Сыр ×2»). Null when nothing is.
+  String? _pickedSummary() {
+    final names = [
+      for (final option in _group.options)
+        if (widget.picks[option.id] case final qty? when qty > 0) qty > 1 ? '${option.name} ×$qty' : option.name,
+    ];
+    return names.isEmpty ? null : names.join(', ');
+  }
+
+  List<Widget> _rows(BuildContext context) {
+    final brand = context.brand;
+    final picks = widget.picks;
+    // A several-of list that has its maximum takes no more; a one-of list
+    // moves its pick instead.
+    final max = selectBounds(_group).max;
+    final picked = _group.options.where((o) => (picks[o.id] ?? 0) > 0).length;
+    final full = _group.type == OptionGroupType.a && max > 1 && picked >= max;
+    return [
+      for (final (index, option) in _group.options.indexed) ...[
+        if (index > 0) Divider(height: 1, indent: 14, color: brand.borderLight),
+        _OptionRow(
+          key: ValueKey('option-${option.id}'),
+          group: _group,
+          option: option,
+          qty: picks[option.id] ?? 0,
+          currency: widget.currency,
+          blocked: full && (picks[option.id] ?? 0) == 0,
+          onToggle: () => widget.onToggle(option.id),
+          onQty: (qty) => widget.onQty(option.id, qty),
+        ),
+      ],
+    ];
   }
 
   /// «до 2» / «от 1 до 2» beside a several-of list; nothing for the rest,
   /// whose control says it.
   String? _rule(AppLocalizations l10n) {
-    if (group.type != OptionGroupType.a) return null;
-    final bounds = selectBounds(group);
+    if (_group.type != OptionGroupType.a) return null;
+    final bounds = selectBounds(_group);
     if (bounds.max <= 1) return null;
     return bounds.min > 0 ? l10n.optionPickRange(bounds.min, bounds.max) : l10n.productAddonLimit(bounds.max);
   }

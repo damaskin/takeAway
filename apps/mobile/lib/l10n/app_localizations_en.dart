@@ -1897,6 +1897,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get optionNotChosen => 'none';
+
+  @override
   String optionsChoose(String groups) {
     return 'Choose: $groups';
   }

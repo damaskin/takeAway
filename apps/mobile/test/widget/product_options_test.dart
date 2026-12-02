@@ -143,6 +143,13 @@ Future<void> _reveal(WidgetTester tester, Finder finder) async {
   await settle(tester, const Duration(milliseconds: 400));
 }
 
+/// Opens a folded option group by tapping its name.
+Future<void> _unfold(WidgetTester tester, String group) async {
+  await _reveal(tester, find.text(group));
+  await tester.tap(find.text(group));
+  await settle(tester, const Duration(milliseconds: 500));
+}
+
 /// Any SVG picture. The app draws none: stand-in art for a product without a
 /// photo got it rejected by App Review (Guideline 2.1(a)).
 final _anySvg = find.byWidgetPredicate((w) => w.runtimeType.toString().contains('Svg'));
@@ -159,6 +166,12 @@ void main() {
     await _openProduct(tester, h, 'p_capp');
 
     expect(find.text('Размер'), findsOneWidget);
+    // Both groups have several options: folded on what is picked.
+    expect(find.text('· Малый'), findsOneWidget, reason: 'the default size');
+    expect(find.text('· не выбрано'), findsOneWidget, reason: 'no syrup yet');
+    expect(find.text('Средний'), findsNothing);
+    await _unfold(tester, 'Размер');
+    await _unfold(tester, 'Сиропы');
     expect(find.text('+3\u00a0MDL'), findsOneWidget, reason: 'a variant shows what it adds');
     expect(find.text('+5\u00a0MDL'), findsNWidgets(2), reason: 'an add-on shows its price');
     expect(find.text('180 ккал'), findsNothing, reason: 'calories are shown for meals only since 2026-11-06');

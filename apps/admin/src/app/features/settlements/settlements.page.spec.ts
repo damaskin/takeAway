@@ -56,6 +56,10 @@ const totals: SettlementTotals = {
   commissionBaseCents: 15000,
   commissionCents: 2250,
   netCents: -750,
+  brandPromoOrders: 0,
+  brandPromoSalesCents: 0,
+  brandPromoCardNetCents: 0,
+  brandPromoCommissionCents: 0,
 };
 
 function payout(overrides: Partial<SettlementPayout> = {}): SettlementPayout {
@@ -281,6 +285,31 @@ describe('SettlementsPage', () => {
       await render('SUPER_ADMIN');
       expect(textOf('settlement-breakdown')).toBe('Продажи 150 руб. · баллы −20 руб.');
       expect(text()).not.toContain('за счёт бренда');
+      expect(byTestId('figure-brand-promo')).toBeNull();
+    });
+
+    it('shows the orders on the brand’s own promo codes as a block of their own, with how they count', async () => {
+      const promoTotals = {
+        ...totals,
+        promoDiscountCents: 1450,
+        brandPromoOrders: 1,
+        brandPromoSalesCents: 2900,
+        brandPromoCardNetCents: 1450,
+        brandPromoCommissionCents: 435,
+      };
+      await render('BRAND_ADMIN', report({ totals: promoTotals }));
+      expect(textOf('figure-brand-promo')).toContain('Продажи по вашим акциям 29 руб.');
+      expect(textOf('brand-promo-orders')).toBe('заказов 1');
+      expect(textOf('brand-promo-discount')).toBe('скидка по промокодам −14,50 руб.');
+      expect(textOf('brand-promo-paid')).toBe('оплачено картами 14,50 руб.');
+      expect(textOf('brand-promo-commission')).toContain('комиссия takeAway · 15');
+      expect(textOf('brand-promo-commission')).toContain('4,35 руб.');
+      expect(textOf('brand-promo-explain')).toContain('скидку даёте вы — takeAway её не компенсирует');
+      expect(textOf('brand-promo-explain')).toContain('(оплачено картой + скидка) × ставка');
+
+      await render('SUPER_ADMIN', report({ totals: promoTotals }));
+      expect(textOf('figure-brand-promo')).toContain('Продажи по акциям бренда 29 руб.');
+      expect(textOf('brand-promo-explain')).toContain('скидку даёт бренд');
     });
 
     it('explains orders paid at the counter and orders at 0', async () => {

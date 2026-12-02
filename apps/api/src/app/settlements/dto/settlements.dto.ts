@@ -211,6 +211,14 @@ export class SettlementTotalsDto implements SettlementTotals {
   @ApiProperty({ description: 'Rounded half up per order.' }) commissionCents!: number;
   @ApiProperty({ description: 'commission − compensation; + the brand owes takeAway, − takeAway owes the brand' })
   netCents!: number;
+  @ApiProperty({ description: "«Продажи по вашим акциям»: orders that used the brand's own promo code." })
+  brandPromoOrders!: number;
+  @ApiProperty({ description: 'Their line items at the menu price, before any discount.' })
+  brandPromoSalesCents!: number;
+  @ApiProperty({ description: 'What guests paid by card for them: captured − refunded.' })
+  brandPromoCardNetCents!: number;
+  @ApiProperty({ description: "takeAway's commission on them — on the price before the brand's discount." })
+  brandPromoCommissionCents!: number;
 }
 
 export class SettlementDayDto extends SettlementTotalsDto implements SettlementDay {

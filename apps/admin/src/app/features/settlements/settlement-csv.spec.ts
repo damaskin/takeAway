@@ -22,6 +22,10 @@ const zero: SettlementTotals = {
   commissionBaseCents: 0,
   commissionCents: 0,
   netCents: 0,
+  brandPromoOrders: 0,
+  brandPromoSalesCents: 0,
+  brandPromoCardNetCents: 0,
+  brandPromoCommissionCents: 0,
 };
 
 const day: SettlementTotals = {
@@ -42,6 +46,10 @@ const day: SettlementTotals = {
   commissionCents: 1063,
   // 10,63 − 15,00: takeAway owes the brand 4,37.
   netCents: -437,
+  brandPromoOrders: 0,
+  brandPromoSalesCents: 0,
+  brandPromoCardNetCents: 0,
+  brandPromoCommissionCents: 0,
 };
 
 const report: SettlementReport = {

@@ -1387,6 +1387,10 @@
       }
     }
   },
+  "optionNotChosen": "none",
+  "@optionNotChosen": {
+    "description": "In the header of a folded option group, after «·», when nothing in it is picked yet, e.g. «Syrups · none»."
+  },
   "optionsChoose": "Choose: {groups}",
   "@optionsChoose": {
     "description": "By the disabled add-to-cart button: the option groups that still need a pick, e.g. «Choose: Size».",

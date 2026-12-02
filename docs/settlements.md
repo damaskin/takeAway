@@ -56,6 +56,16 @@ dashboards count). Currencies are never added together.
 | **Комиссия takeAway**              | base × the rate in force when the order settled, rounded per order (see 3).                                                                                                                                                                        |
 | **К взаиморасчёту** (net)          | commission − compensation. **Positive — the brand owes takeAway; negative — takeAway owes the brand.** Every signed figure on the page and in the API reads this way.                                                                              |
 
+**Продажи по вашим акциям** (Maxim, п.4, 2026-12-02; the platform admin
+reads «Продажи по акциям бренда») — a block of its own, shown when the
+period has orders on the brand's own promo codes: how many
+(`brandPromoOrders`), their menu price (`brandPromoSalesCents`), the
+discount (`promoDiscountCents`), what guests paid by card for them
+(`brandPromoCardNetCents`) and takeAway's commission on them
+(`brandPromoCommissionCents`, on the price before the discount), with the
+calculation spelled out under it. An order on the code is one whose
+discount, less the points and a takeAway promo, is above 0.
+
 Every counted order with no card money is shown separately, never hidden:
 
 - **orders at 0** — the brand's promo or a gift card covered everything
