@@ -3470,6 +3470,12 @@ abstract class AppLocalizations {
   /// **'{price} each'**
   String optionPerUnit(String price);
 
+  /// In the header of a folded option group, after «·», when nothing in it is picked yet, e.g. «Syrups · none».
+  ///
+  /// In en, this message translates to:
+  /// **'none'**
+  String get optionNotChosen;
+
   /// By the disabled add-to-cart button: the option groups that still need a pick, e.g. «Choose: Size».
   ///
   /// In en, this message translates to:

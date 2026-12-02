@@ -138,6 +138,10 @@ export function emptyTotals(): SettlementTotals {
     commissionBaseCents: 0,
     commissionCents: 0,
     netCents: 0,
+    brandPromoOrders: 0,
+    brandPromoSalesCents: 0,
+    brandPromoCardNetCents: 0,
+    brandPromoCommissionCents: 0,
   };
 }
 
@@ -156,6 +160,9 @@ export function settleOrder(row: SettlementOrderRow, bps: number): SettlementTot
   const base = cardNet + compensation + brandDiscount;
   const commission = commissionCents(base, bps);
   const unpaid = !row.hasCapture && row.totalCents > 0;
+  // The order used the brand's own promo code: it goes into «Продажи по вашим акциям».
+  const promoDiscount = Math.max(0, row.discountCents - row.pointsDiscountCents - row.takeawayDiscountCents);
+  const brandPromo = promoDiscount > 0;
   return {
     orders: 1,
     cardOrders: row.hasCapture ? 1 : 0,
@@ -163,7 +170,7 @@ export function settleOrder(row: SettlementOrderRow, bps: number): SettlementTot
     unpaidOrders: unpaid ? 1 : 0,
     unpaidTotalCents: unpaid ? row.totalCents : 0,
     salesCents: row.subtotalCents,
-    promoDiscountCents: Math.max(0, row.discountCents - row.pointsDiscountCents - row.takeawayDiscountCents),
+    promoDiscountCents: promoDiscount,
     pointsDiscountCents: row.pointsDiscountCents,
     giftCardCents: row.giftCardCents,
     deliveryFeeCents: row.deliveryFeeCents,
@@ -176,6 +183,10 @@ export function settleOrder(row: SettlementOrderRow, bps: number): SettlementTot
     commissionBaseCents: base,
     commissionCents: commission,
     netCents: commission - compensation,
+    brandPromoOrders: brandPromo ? 1 : 0,
+    brandPromoSalesCents: brandPromo ? row.subtotalCents : 0,
+    brandPromoCardNetCents: brandPromo ? cardNet : 0,
+    brandPromoCommissionCents: brandPromo ? commission : 0,
   };
 }
 

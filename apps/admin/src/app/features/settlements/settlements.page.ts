@@ -237,6 +237,40 @@ interface WaitingLine {
           </article>
         </div>
 
+        <!-- «Продажи по вашим акциям» (Maxim, п.4): the orders on the brand's own promo codes, then how they count. -->
+        @if (r.totals.brandPromoOrders) {
+          <section class="st-promo" data-testid="figure-brand-promo">
+            <div class="st-figures st-figures-fill">
+              <article class="st-fig">
+                <span class="st-fig-label">{{ 'admin.settlements.brandPromo.title.' + viewer() | translate }}</span>
+                <span class="st-fig-value">{{ money(r.totals.brandPromoSalesCents) }}</span>
+                <span class="st-fig-note">{{ 'admin.settlements.brandPromo.valueNote' | translate }}</span>
+                <dl class="st-fig-lines">
+                  <div data-testid="brand-promo-orders">
+                    <dt>{{ 'admin.settlements.brandPromo.orders' | translate }}</dt>
+                    <dd>{{ r.totals.brandPromoOrders }}</dd>
+                  </div>
+                  <div data-testid="brand-promo-discount">
+                    <dt>{{ 'admin.settlements.brandPromo.discount' | translate }}</dt>
+                    <dd>−{{ money(r.totals.promoDiscountCents) }}</dd>
+                  </div>
+                  <div data-testid="brand-promo-paid">
+                    <dt>{{ 'admin.settlements.brandPromo.paid' | translate }}</dt>
+                    <dd>{{ money(r.totals.brandPromoCardNetCents) }}</dd>
+                  </div>
+                  <div data-testid="brand-promo-commission">
+                    <dt>{{ 'admin.settlements.brandPromo.commission' | translate: { rate: rateLabel() } }}</dt>
+                    <dd>{{ money(r.totals.brandPromoCommissionCents) }}</dd>
+                  </div>
+                </dl>
+              </article>
+            </div>
+            <p class="dash-hint" data-testid="brand-promo-explain">
+              {{ 'admin.settlements.brandPromo.explain.' + viewer() | translate }}
+            </p>
+          </section>
+        }
+
         <p class="dash-hint" data-testid="settlement-breakdown">
           @for (part of breakdownParts(); track part.key; let last = $last) {
             {{ 'admin.settlements.breakdownParts.' + part.key | translate: { amount: money(part.cents) } }}
@@ -245,7 +279,7 @@ interface WaitingLine {
             }
           }
         </p>
-        @if (r.totals.promoDiscountCents || r.totals.giftCardCents) {
+        @if (r.totals.giftCardCents) {
           <p class="dash-hint">{{ 'admin.settlements.breakdownHint' | translate }}</p>
         }
         @if (r.totals.zeroTotalOrders) {
@@ -706,6 +740,15 @@ interface WaitingLine {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
         gap: 12px;
+      }
+      /* A row of its own whose card keeps the width of one figure above. */
+      .st-figures-fill {
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      }
+      .st-promo {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
       }
       .st-fig {
         display: flex;

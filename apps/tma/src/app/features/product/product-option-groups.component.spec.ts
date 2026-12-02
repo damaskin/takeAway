@@ -93,8 +93,21 @@ describe('TmaProductOptionGroupsComponent', () => {
     expect(more?.disabled).toBe(true);
   });
 
+  it('folds a variant group to what is picked, like the add-ons, and opens it on a tap (п.2.3)', async () => {
+    const head = (name: string) => group(name)?.querySelector<HTMLButtonElement>('button.head');
+    // The size waits for a pick: open on its own. The serving has its default: folded to it.
+    expect(head('Размер (кофе)')?.getAttribute('aria-expanded')).toBe('true');
+    expect(head('Подача')?.getAttribute('aria-expanded')).toBe('false');
+    expect(text(head('Подача'))).toContain('Горячий');
+    expect(row('Холодный')).toBeUndefined();
+
+    await open('Подача');
+    expect(row('Холодный')).toBeDefined();
+  });
+
   it('shows ice only for an iced coffee', async () => {
     expect(group('Лёд')).toBeUndefined();
+    await open('Подача');
     await tap('Холодный');
     expect(group('Лёд')).toBeDefined();
     await tap('Горячий');

@@ -15,6 +15,14 @@ import 'package:takeaway_mobile/shared/widgets/chips.dart';
 import '../helpers/fake_api.dart';
 import '../helpers/harness.dart';
 
+/// Opens a folded option group of the product screen by tapping its name.
+Future<void> _unfold(WidgetTester tester, String group) async {
+  await tester.ensureVisible(find.text(group));
+  await settle(tester, const Duration(milliseconds: 300));
+  await tester.tap(find.text(group));
+  await settle(tester, const Duration(milliseconds: 500));
+}
+
 void main() {
   testWidgets('menu shows the store, categories and prices in the store currency', (tester) async {
     final h = await pumpApp(tester);
@@ -35,6 +43,8 @@ void main() {
 
     await tester.tap(find.text('Латте'));
     await settle(tester);
+    expect(find.text('· Коровье'), findsOneWidget, reason: 'the milk is folded on its default');
+    await _unfold(tester, 'Молоко');
     expect(find.text('Овсяное'), findsOneWidget);
     expect(find.text('Нет в наличии'), findsNothing);
     await tester.tap(find.byIcon(Icons.close_rounded));
@@ -44,6 +54,7 @@ void main() {
     await tester.tap(find.text('Латте'));
     await settle(tester);
 
+    await _unfold(tester, 'Молоко');
     expect(find.text('Нет в наличии'), findsOneWidget, reason: 'fetched again, the oat milk is greyed out');
     expect(find.text('Размер'), findsOneWidget, reason: 'the latte itself stays on the menu');
     await tester.ensureVisible(find.text('Овсяное'));
@@ -63,6 +74,7 @@ void main() {
     await settle(tester);
 
     expect(h.api.productStores.last, 'st_1', reason: 'the product is fetched as the browsed store sells it');
+    await _unfold(tester, 'Молоко');
     expect(find.text('Нет в наличии'), findsOneWidget);
     expect(find.text('Размер'), findsOneWidget, reason: 'the latte itself stays on the menu');
     await h.unmount(tester);
@@ -77,6 +89,8 @@ void main() {
     expect(find.text('Размер'), findsOneWidget);
     expect(find.text('20 MDL'), findsWidgets);
 
+    await _unfold(tester, 'Размер');
+    await _unfold(tester, 'Молоко');
     await tester.ensureVisible(find.text('Овсяное'));
     await settle(tester, const Duration(milliseconds: 300));
     await tester.tap(find.text('M'));

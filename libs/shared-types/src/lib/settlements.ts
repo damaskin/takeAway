@@ -105,6 +105,16 @@ export interface SettlementTotals {
   /** «Комиссия takeAway», rounded per order (half up). */
   commissionCents: number;
   /**
+   * «Продажи по вашим акциям» (Maxim, п.4, 2026-12-02): the orders that used
+   * the brand's own promo code — how many, their menu price, what guests paid
+   * by card for them and takeAway's commission on them. The discount itself
+   * is `promoDiscountCents`; the commission is on the price before it.
+   */
+  brandPromoOrders: number;
+  brandPromoSalesCents: number;
+  brandPromoCardNetCents: number;
+  brandPromoCommissionCents: number;
+  /**
    * «К взаиморасчёту»: commission − compensation. Positive — the brand owes
    * takeAway; negative — takeAway owes the brand.
    */

@@ -87,6 +87,7 @@ void main() {
     await _tap(tester, find.text('M'));
 
     // An add-on with its price; the one that ran out is greyed and stays off.
+    await _tap(tester, find.text('Молоко'));
     expect(_in('o_coconut', find.text('Нет в наличии')), findsOneWidget);
     await _tap(tester, find.text('Кокосовое'));
     expect(find.text('M, Горячий · Коровье'), findsNWidgets(2));
@@ -95,6 +96,7 @@ void main() {
 
     // Up to two syrups: a third is refused.
     expect(find.text('до 2'), findsOneWidget);
+    await _tap(tester, find.text('Сиропы'));
     await _tap(tester, find.text('Ваниль'));
     await _tap(tester, find.text('Солёная карамель'));
     expect(find.text('71 MDL'), findsOneWidget);
@@ -128,6 +130,102 @@ void main() {
     await h.unmount(tester);
   });
 
+  // Maxim, п.2.3 (2026-12-02): a group of several, variant or add-on alike,
+  // folds into one row that says what is picked, as on the web site and in
+  // the Mini App.
+  testWidgets('a group of several folds into what is picked; one still to choose starts open', (tester) async {
+    _phone(tester);
+    final h = await pumpApp(tester, api: catalogApi());
+    await _openProduct(tester, h, 'p_capp');
+    Finder header(String groupId) => find.byKey(ValueKey('group-header-$groupId'));
+    Finder picked(String groupId) => find.byKey(ValueKey('group-picked-$groupId'));
+    String pickedText(String groupId) => tester.widget<Text>(picked(groupId)).data!;
+
+    // The size has no default: open on arrival, nothing picked yet.
+    expect(_row('o_m'), findsOneWidget);
+    expect(pickedText('g_size'), '· не выбрано');
+    expect(find.descendant(of: header('g_size'), matching: find.text('обязательно')), findsOneWidget);
+
+    // Serving and milk have a default: folded on it, their rows hidden.
+    expect(pickedText('g_serving'), '· Горячий');
+    expect(_row('o_hot'), findsNothing);
+    expect(_row('o_iced'), findsNothing);
+    expect(pickedText('g_milk'), '· Коровье');
+    expect(_row('o_oat'), findsNothing);
+    // Syrups are optional: folded on «не выбрано», the rule still said.
+    expect(pickedText('g_syrups'), '· не выбрано');
+    expect(_row('o_vanilla'), findsNothing);
+    expect(find.descendant(of: header('g_syrups'), matching: find.text('до 2')), findsOneWidget);
+    // A group of one is never folded.
+    expect(header('g_extras'), findsNothing);
+    expect(_row('o_cinnamon'), findsOneWidget);
+    expect(_row('o_sugar'), findsOneWidget);
+    expect(
+      tester.getSemantics(header('g_serving')),
+      containsSemantics(isButton: true, hasExpandedState: true, isExpanded: false),
+    );
+
+    // The header opens the group in place, and folds it again.
+    await _tap(tester, header('g_serving'));
+    expect(_row('o_iced'), findsOneWidget);
+    expect(
+      tester.getSemantics(header('g_serving')),
+      containsSemantics(isButton: true, hasExpandedState: true, isExpanded: true),
+    );
+    await _tap(tester, find.text('Холодный'));
+    expect(pickedText('g_serving'), '· Холодный');
+    await _tap(tester, header('g_serving'));
+    expect(_row('o_iced'), findsNothing, reason: 'folded again');
+    expect(pickedText('g_serving'), '· Холодный');
+
+    // Picking the size leaves it open: only the customer folds a group.
+    await _tap(tester, find.text('M'));
+    expect(pickedText('g_size'), '· M');
+    expect(find.text('обязательно'), findsNothing);
+    expect(_row('o_s'), findsOneWidget);
+
+    // Several picks read as a list, in the group's order.
+    await _tap(tester, header('g_syrups'));
+    await _tap(tester, find.text('Лесной орех'));
+    await _tap(tester, find.text('Ваниль'));
+    expect(pickedText('g_syrups'), '· Ваниль, Лесной орех');
+    await h.unmount(tester);
+  });
+
+  testWidgets('a folded group of counted options says how many of each', (tester) async {
+    _phone(tester);
+    final api = catalogApi();
+    api.products['p_pizza'] = ProductDetail.fromJson({
+      ...FakeApi.productJson('p_pizza', 'Пицца', 20000, category: 'cat_food'),
+      'categoryKind': 'FOOD',
+      'brandId': 'br_1',
+      'variations': <Object>[],
+      'modifiers': <Object>[],
+      'optionGroups': [
+        groupJson(
+          'g_pizza_size',
+          'Размер',
+          [optionJson('o_p30', '30 см', isDefault: true), optionJson('o_p40', '40 см', price: 5000)],
+          kind: 'VARIANT',
+          minSelect: 1,
+          maxSelect: 1,
+        ),
+        groupJson('g_pizza_extra', 'Добавки', [
+          optionJson('o_cheese', 'Сыр', minQty: 0, maxQty: 3, defaultQty: 2, price: 1000),
+          optionJson('o_ham', 'Ветчина', minQty: 0, maxQty: 2, defaultQty: 1, price: 1500),
+          optionJson('o_olives', 'Оливки', minQty: 0, maxQty: 2, defaultQty: 0, price: 800),
+        ], type: 'C'),
+      ],
+    });
+    final h = await pumpApp(tester, api: api);
+    await _openProduct(tester, h, 'p_pizza');
+
+    expect(find.text('· 30 см'), findsOneWidget);
+    expect(find.text('· Сыр ×2, Ветчина'), findsOneWidget);
+    expect(_row('o_cheese'), findsNothing, reason: 'folded: the defaults are a full choice');
+    await h.unmount(tester);
+  });
+
   testWidgets('ice and foam show for an iced coffee and leave with their picks when it is hot again', (tester) async {
     _phone(tester);
     final h = await pumpApp(tester, api: catalogApi());
@@ -137,6 +235,7 @@ void main() {
     expect(find.byKey(const ValueKey('option-o_ice')), findsNothing);
     expect(find.text('Пенка-топ'), findsNothing);
 
+    await _tap(tester, find.text('Подача'));
     await _tap(tester, find.text('Холодный'));
     expect(find.text('Пенка-топ'), findsOneWidget);
     await _reveal(tester, _row('o_ice'));
@@ -180,6 +279,7 @@ void main() {
     expect(find.text('Курица · Мясо / котлета ×2'), findsNWidgets(2));
 
     // Falafel has run out: greyed, «Нет в наличии», the tap does nothing.
+    await _tap(tester, find.text('Мясо'));
     expect(_in('o_falafel', find.text('Нет в наличии')), findsOneWidget);
     await _tap(tester, find.text('Фалафель'));
     expect(find.text('Курица · Мясо / котлета ×2'), findsNWidgets(2));
@@ -242,6 +342,7 @@ void main() {
     expect(find.textContaining('Options do not match'), findsNothing);
     expect(find.byType(ProductScreen), findsOneWidget);
 
+    expect(_row('o_chicken'), findsOneWidget, reason: 'the group to choose again opens on its own');
     await _reveal(tester, _row('o_chicken'));
     expect(_in('o_chicken', find.text('Нет в наличии')), findsOneWidget, reason: 'the fresh copy shows it');
     expect(_hint('Выберите: Мясо'), findsOneWidget);

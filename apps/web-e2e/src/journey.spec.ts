@@ -409,7 +409,11 @@ test.describe('customer journey', () => {
     // Allergens left the product page on 2026-11-05.
     await expect(page.getByTestId('allergens')).toHaveCount(0);
 
-    // The default size is picked; a bigger one says what it adds.
+    // The default size is picked and its group folds to it (п.2.3); open, a bigger one says what it adds.
+    const size = page.getByRole('button', { name: /^Size/ });
+    await expect(size).toHaveAttribute('aria-expanded', 'false');
+    await expect(size).toContainText('M');
+    await size.click();
     await expect(page.getByRole('radio', { name: /^M\b/ })).toBeChecked();
     await expect(page.getByRole('radiogroup', { name: 'Size' })).toContainText(/\+3\sAED/);
     await page.getByRole('radio', { name: /^L\b/ }).check();

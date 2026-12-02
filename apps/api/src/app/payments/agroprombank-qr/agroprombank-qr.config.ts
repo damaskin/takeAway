@@ -81,12 +81,13 @@ export class AgroprombankQrConfig {
   }
 
   /**
-   * How long an invoice is offered before it is closed. Kept at or below the
-   * unpaid-order TTL (`ORDER_PAYMENT_TTL_MINUTES`, 15) by default, so an order
-   * is not expired while its customer is still paying.
+   * How long an invoice is offered before it is closed: 5 minutes (Maxim,
+   * п.7, 2026-12-02 — 10 was too long to wait). Kept at or below the
+   * unpaid-order TTL (`ORDER_PAYMENT_TTL_MINUTES`, 15), so an order is not
+   * expired while its customer is still paying.
    */
   get lifetimeMinutes(): number {
-    return this.int('AGROPROMBANK_QR_LIFETIME_MINUTES', 10);
+    return this.int('AGROPROMBANK_QR_LIFETIME_MINUTES', 5);
   }
 
   get timeoutMs(): number {

@@ -383,6 +383,37 @@ describe("settleOrder — a refunded order on the brand's own code", () => {
   it('owes nothing after a full refund', () => {
     expect(settleOrder(row(1450), 1500)).toMatchObject({ commissionBaseCents: 0, commissionCents: 0, netCents: 0 });
   });
+
+  it('goes into «Продажи по вашим акциям»: the order, its menu price, the card money and the commission', () => {
+    expect(settleOrder(row(0), 1500)).toMatchObject({
+      promoDiscountCents: 1450,
+      brandPromoOrders: 1,
+      brandPromoSalesCents: 2900,
+      brandPromoCardNetCents: 1450,
+      brandPromoCommissionCents: 435,
+    });
+  });
+
+  it('leaves an order without the brand code out of it, a takeAway promo or points included', () => {
+    const takeawayPromo = order({
+      subtotalCents: 5000,
+      discountCents: 1500,
+      takeawayDiscountCents: 1000,
+      takeawayCompensationCents: 1000,
+      pointsDiscountCents: 500,
+      pointsCompensationCents: 500,
+      totalCents: 3500,
+      capturedCents: 3500,
+      hasCapture: true,
+    });
+    expect(settleOrder(takeawayPromo, 1500)).toMatchObject({
+      promoDiscountCents: 0,
+      brandPromoOrders: 0,
+      brandPromoSalesCents: 0,
+      brandPromoCardNetCents: 0,
+      brandPromoCommissionCents: 0,
+    });
+  });
 });
 
 describe('computeSettlement', () => {
@@ -412,6 +443,11 @@ describe('computeSettlement', () => {
       commissionBaseCents: 35733,
       commissionCents: 5360,
       netCents: 3360,
+      // G (29,00 at −50 % on the brand code, 14,50 by card, 4,35 commission) and B (the free coffee, 40,00).
+      brandPromoOrders: 2,
+      brandPromoSalesCents: 6900,
+      brandPromoCardNetCents: 1450,
+      brandPromoCommissionCents: 435,
     });
   });
 

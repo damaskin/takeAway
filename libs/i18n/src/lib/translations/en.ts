@@ -3469,7 +3469,25 @@ export const TRANSLATIONS_EN: TranslationTree = {
         delivery: 'delivery {{amount}}',
       },
       breakdownHint:
-        "The brand's promo codes and gift cards are on the brand: takeAway does not compensate them. The brand's promo code does not lower the commission — it is on the price before it. Gift cards are not in the commission base.",
+        'Gift cards are on the brand: takeAway does not compensate them, and they are not in the commission base.',
+      /** «Продажи по вашим акциям» (Maxim, п.4): orders on the brand's own promo codes, and how they count. */
+      brandPromo: {
+        title: {
+          brand: 'Sales on your promos',
+          platform: "Sales on the brand's promos",
+        },
+        valueNote: 'orders with promo codes at the menu price, before the discount',
+        orders: 'orders',
+        discount: 'promo code discount',
+        paid: 'paid by card',
+        commission: 'takeAway commission · {{rate}}',
+        explain: {
+          brand:
+            'How it counts: with your promo code the guest pays the discounted price, and the discount is yours — takeAway does not compensate it. takeAway’s commission on such an order is on the full menu price, before the discount: (paid by card + discount) × rate. An order the code covered in full gives no commission. A refund lowers the discount in the commission base in the same share.',
+          platform:
+            'How it counts: with the brand’s promo code the guest pays the discounted price, and the discount is the brand’s — takeAway does not compensate it. takeAway’s commission on such an order is on the full menu price, before the discount: (paid by card + discount) × rate. An order the code covered in full gives no commission. A refund lowers the discount in the commission base in the same share.',
+        },
+      },
       zeroTotal:
         "Orders at 0 (a promo code, points or a gift card covered everything): {{count}}. Nobody paid by card for them, so the brand's promo code and gift card bring no commission; takeAway compensates the points as on any order.",
       unpaid:

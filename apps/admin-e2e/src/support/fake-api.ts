@@ -953,6 +953,10 @@ function settlementTotals() {
     commissionBaseCents: 15_000,
     commissionCents: 2_250,
     netCents: -750,
+    brandPromoOrders: 0,
+    brandPromoSalesCents: 0,
+    brandPromoCardNetCents: 0,
+    brandPromoCommissionCents: 0,
   };
 }
 

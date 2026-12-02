@@ -81,6 +81,9 @@ test.describe('options catalog on the product page', () => {
     const ice = page.getByRole('group', { name: 'Лёд' });
     await expect(ice).toHaveCount(0);
 
+    // The serving folds to its default like any group of several (п.2.3).
+    await expect(groupHead(page, 'Подача')).toContainText('Горячий');
+    await groupHead(page, 'Подача').click();
     await page.getByRole('radio', { name: 'Холодный' }).check();
     await expect(ice).toBeVisible();
     await page.getByRole('button', { name: 'More: Лёд' }).click();
