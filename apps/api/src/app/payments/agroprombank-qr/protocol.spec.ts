@@ -354,21 +354,22 @@ describe('QR payment protocol', () => {
   describe('QR code', () => {
     const values = { terminal: 'QRT169007299815722', amountKopecks: 1250, extid: '1100042' };
 
-    it("is the bank's payment page with terminal:kopecks:extid by default", () => {
-      expect(formatQrCode(DEFAULT_QR_CODE_FORMAT, values)).toBe(
-        'https://qrpay.apb.online/QRT169007299815722:1250:1100042',
-      );
+    it('is plain terminal:kopecks:extid by default, no link to the bank page', () => {
+      expect(formatQrCode(DEFAULT_QR_CODE_FORMAT, values)).toBe('QRT169007299815722:1250:1100042');
     });
 
-    it('follows the configured format, rubles included', () => {
+    it('follows the configured format, rubles and the bank page included', () => {
       expect(formatQrCode('{terminal}:{rub}:{extid}', values)).toBe('QRT169007299815722:12.50:1100042');
       expect(formatQrCode('{terminal}::{extid}', values)).toBe('QRT169007299815722::1100042');
+      expect(formatQrCode('https://qrpay.apb.online/{terminal}:{kop}:{extid}', values)).toBe(
+        'https://qrpay.apb.online/QRT169007299815722:1250:1100042',
+      );
     });
 
     it('builds the app link with every placeholder URL-encoded', () => {
       const code = formatQrCode(DEFAULT_QR_CODE_FORMAT, values);
       expect(formatAppLink('https://pay.example/qr?c={code}&e={extid}&t={terminal}', { ...values, code })).toBe(
-        'https://pay.example/qr?c=https%3A%2F%2Fqrpay.apb.online%2FQRT169007299815722%3A1250%3A1100042&e=1100042&t=QRT169007299815722',
+        'https://pay.example/qr?c=QRT169007299815722%3A1250%3A1100042&e=1100042&t=QRT169007299815722',
       );
       expect(formatAppLink(null, { ...values, code })).toBeNull();
     });

@@ -15,14 +15,15 @@ export const DEFAULT_QR_NAMESPACE = 'http://services.agroprombank.com/';
 
 /**
  * What the QR code says unless `AGROPROMBANK_QR_CODE_FORMAT` overrides it:
- * the bank's own payment page, as its printed codes are
- * (`https://qrpay.apb.online/QRT…`), with the documented
- * `<terminal>:<sum>:<external id>` after it and the sum in kopecks. Checked
- * on the live service 2026-11-30: while our invoice was open the page read
- * `QRT…:100:<extid>` as «Сумма: 1,00 RUP», a bare terminal not at all, and a
- * sum in rubles with a point (`1.00`) was a 404.
+ * the documented `<terminal>:<sum>:<external id>` as plain text, the sum in
+ * kopecks. Paid in the bank's app on the live service 2026-12-04, from two
+ * customers' accounts: `QRT…:300:<extid>`, `QRT…:200:<extid>` and
+ * `QRT…::<extid>`. The same invoice behind the bank's payment page
+ * (`https://qrpay.apb.online/QRT…::<extid>`, as its printed codes are) was
+ * «Нет доступных счетов для оплаты» — the page itself shows the invoice, the
+ * app does not.
  */
-export const DEFAULT_QR_CODE_FORMAT = 'https://qrpay.apb.online/{terminal}:{kop}:{extid}';
+export const DEFAULT_QR_CODE_FORMAT = '{terminal}:{kop}:{extid}';
 
 /** A QR terminal id: `QRT` and fifteen digits. */
 export const QR_TERMINAL_PATTERN = /^QRT\d{15}$/;
