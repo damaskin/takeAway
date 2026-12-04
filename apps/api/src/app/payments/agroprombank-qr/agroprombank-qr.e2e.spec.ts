@@ -271,7 +271,7 @@ describe('Agroprombank QR payment end-to-end (sandbox bank)', () => {
 
       expect(started).toMatchObject({ status: 'PENDING', amountCents: 3300, currency: 'RUP' });
       expect(extid).toMatch(/^9\d+$/);
-      expect(started.qr?.code).toBe(`https://qrpay.apb.online/${TERMINAL}:3300:${extid}`);
+      expect(started.qr?.code).toBe(`${TERMINAL}:3300:${extid}`);
       expect(started.qr?.appLink).toBe(`${baseUrl}${QR_APP_PATH}?code=${encodeURIComponent(started.qr?.code ?? '')}`);
 
       // A reload answers the same invoice and issues nothing new.

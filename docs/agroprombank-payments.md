@@ -724,20 +724,20 @@ No card is bound, no key pair is needed, card data never touches us.
 
 ### 12.2 Configuration
 
-| Env                                        | Meaning                                                                                                                                                                                                                                                                                                                         |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `AGROPROMBANK_QR_ENABLED`                  | **On unless `false`** (since 2026-11-27). Offered only to the stores of brands whose own terminal has a QR section (§13.3), **next to** the card flow (`CARD_PAYMENT_FLOW`), not instead of it: with both on the customer chooses at checkout, with cards off it is the only way to pay. `false` stops new invoices everywhere. |
-| `AGROPROMBANK_QR_SERVICE_URL`              | default `https://api.agroprombank.com/mobile/QRMobileService.asmx`                                                                                                                                                                                                                                                              |
-| `AGROPROMBANK_QR_NAMESPACE`                | default `http://services.agroprombank.com/` (SOAPAction = namespace + function)                                                                                                                                                                                                                                                 |
-| `AGROPROMBANK_QR_LOGIN`                    | login for remote operations, issued by the bank                                                                                                                                                                                                                                                                                 |
-| `AGROPROMBANK_QR_PASSWORD` / `_FILE`       | its password                                                                                                                                                                                                                                                                                                                    |
-| `AGROPROMBANK_QR_EXTERNAL_TOKEN` / `_FILE` | optional token the bank may issue instead of login/password; when set, `Login` and `Password` go out empty                                                                                                                                                                                                                      |
-| `AGROPROMBANK_QR_DEVICE_ID`                | optional device id the bank issues for payment notifications; goes in `DeviceId` (otherwise `-1`). Per brand: «ID устройства» in the brand terminal                                                                                                                                                                             |
-| `AGROPROMBANK_QR_TERMINAL_ID`              | the QR terminal, `QRT\d{15}`                                                                                                                                                                                                                                                                                                    |
-| `AGROPROMBANK_QR_CODE_FORMAT`              | what the QR code says. Default `https://qrpay.apb.online/{terminal}:{kop}:{extid}` — the bank's payment page, as its printed codes are, sum in kopecks (2026-11-30, see 12.6); placeholders `{terminal}`, `{rub}` (sum as `12.50`), `{kop}` (sum in kopecks), `{extid}`.                                                        |
-| `AGROPROMBANK_QR_APP_LINK`                 | optional link that opens the bank app on the same phone with the code; placeholders `{code}` (URL-encoded QR text), `{extid}`, `{terminal}`. Unset: the clients show the QR code only. See question 2.                                                                                                                          |
-| `AGROPROMBANK_QR_LIFETIME_MINUTES`         | how long an invoice is offered, default 5 (Maxim, 2026-12-02; it was 10); then it is closed (`ClosePaymentExtId`). Keep it at or below `ORDER_PAYMENT_TTL_MINUTES`.                                                                                                                                                             |
-| `AGROPROMBANK_QR_TIMEOUT_MS`               | per call, default 15000                                                                                                                                                                                                                                                                                                         |
+| Env                                        | Meaning                                                                                                                                                                                                                                                                                                                                             |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AGROPROMBANK_QR_ENABLED`                  | **On unless `false`** (since 2026-11-27). Offered only to the stores of brands whose own terminal has a QR section (§13.3), **next to** the card flow (`CARD_PAYMENT_FLOW`), not instead of it: with both on the customer chooses at checkout, with cards off it is the only way to pay. `false` stops new invoices everywhere.                     |
+| `AGROPROMBANK_QR_SERVICE_URL`              | default `https://api.agroprombank.com/mobile/QRMobileService.asmx`                                                                                                                                                                                                                                                                                  |
+| `AGROPROMBANK_QR_NAMESPACE`                | default `http://services.agroprombank.com/` (SOAPAction = namespace + function)                                                                                                                                                                                                                                                                     |
+| `AGROPROMBANK_QR_LOGIN`                    | login for remote operations, issued by the bank                                                                                                                                                                                                                                                                                                     |
+| `AGROPROMBANK_QR_PASSWORD` / `_FILE`       | its password                                                                                                                                                                                                                                                                                                                                        |
+| `AGROPROMBANK_QR_EXTERNAL_TOKEN` / `_FILE` | optional token the bank may issue instead of login/password; when set, `Login` and `Password` go out empty                                                                                                                                                                                                                                          |
+| `AGROPROMBANK_QR_DEVICE_ID`                | optional device id the bank issues for payment notifications; goes in `DeviceId` (otherwise `-1`). Per brand: «ID устройства» in the brand terminal                                                                                                                                                                                                 |
+| `AGROPROMBANK_QR_TERMINAL_ID`              | the QR terminal, `QRT\d{15}`                                                                                                                                                                                                                                                                                                                        |
+| `AGROPROMBANK_QR_CODE_FORMAT`              | what the QR code says. Default `{terminal}:{kop}:{extid}` — plain text, sum in kopecks: what the bank's app pays (2026-12-04, see 12.6); the bank's payment page `https://qrpay.apb.online/…` in front of it makes the app answer «Нет доступных счетов». Placeholders `{terminal}`, `{rub}` (sum as `12.50`), `{kop}` (sum in kopecks), `{extid}`. |
+| `AGROPROMBANK_QR_APP_LINK`                 | optional link that opens the bank app on the same phone with the code; placeholders `{code}` (URL-encoded QR text), `{extid}`, `{terminal}`. Unset: the clients show the QR code only. See question 2.                                                                                                                                              |
+| `AGROPROMBANK_QR_LIFETIME_MINUTES`         | how long an invoice is offered, default 5 (Maxim, 2026-12-02; it was 10); then it is closed (`ClosePaymentExtId`). Keep it at or below `ORDER_PAYMENT_TTL_MINUTES`.                                                                                                                                                                                 |
+| `AGROPROMBANK_QR_TIMEOUT_MS`               | per call, default 15000                                                                                                                                                                                                                                                                                                                             |
 
 The external id of an invoice (`extid`) is our `Payment.invoiceId`, taken from
 the same `agroprombank_invoice_seq` with the same digits-only
@@ -980,6 +980,27 @@ read-only calls: `GetTerminals`, `GetState`, `GetPaymentState*`,
   `QRT…:1.00:<extid>`, `QRT…::<extid>` and `QRT…:100:<extid>` scanned while
   the invoice was open. Question 1 stays open: which code the app reads.
 
+**Answered on the live service, 2026-12-04 (question 1).** The bank told us to
+use `CreatePaymentID` with a unique `extid` (its section 2.2) — what we do.
+Three invoices open at once (`3120501`–`3120503`, 1/2/3 RUP), then a fourth;
+each paid in the bank's app, from two customers' accounts, when the QR code
+was plain text:
+
+| QR text                                  | Result                            |
+| ---------------------------------------- | --------------------------------- |
+| `QRT…::3120501` (no sum)                 | paid, 1 RUP                       |
+| `https://qrpay.apb.online/QRT…::3120502` | «Нет доступных счетов для оплаты» |
+| `QRT…:300:3120503` (sum in kopecks)      | paid, 3 RUP                       |
+| `QRT…:200:3120504`, another customer     | paid, 2 RUP                       |
+
+So the default code is `{terminal}:{kop}:{extid}` without the bank's page in
+front. Several open invoices on one terminal do not get in each other's way,
+and `GetPaymentStateExtId` finds a paid invoice (`state` 2) — it answers `-1`
+«Платеж не найден» only while the invoice is still open, which reads as "not
+paid yet". A bare terminal code (`https://qrpay.apb.online/QRT…`) pays only an
+invoice issued without `extid`, and a terminal holds one such invoice: any new
+invoice closes it (2026-12-03).
+
 ### 12.7 Sandbox
 
 `pnpm agro:mock` also serves the QR web service at `/mobile/QRMobileService.asmx`
@@ -1009,8 +1030,9 @@ path too.
 
 ### 12.8 Going live
 
-- [ ] Answers to 12.6, then `AGROPROMBANK_QR_CODE_FORMAT` and
-      `AGROPROMBANK_QR_APP_LINK` set from them.
+- [x] Question 1 answered on the live service (12.6, 2026-12-04): the default
+      `AGROPROMBANK_QR_CODE_FORMAT` is what the bank's app pays.
+- [ ] Question 2, then `AGROPROMBANK_QR_APP_LINK`.
 - [ ] Terminal and callback registered (12.5); login/password (or token) in
       `/opt/takeaway/secrets/agroprombank-qr-password`.
 - [ ] Migration `20261110100000_agroprombank_qr_provider` applied.

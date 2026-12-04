@@ -29,7 +29,7 @@ describe('AgroprombankQrConfig', () => {
     expect(config.offeredCurrencies).toEqual(['RUP']);
     expect(config.serviceUrl).toBe('https://api.agroprombank.com/mobile/QRMobileService.asmx');
     expect(config.namespace).toBe('http://services.agroprombank.com/');
-    expect(config.codeFormat).toBe('https://qrpay.apb.online/{terminal}:{kop}:{extid}');
+    expect(config.codeFormat).toBe('{terminal}:{kop}:{extid}');
     expect(config.appLink).toBeNull();
     expect(config.lifetimeMinutes).toBe(5);
     expect(config.timeoutMs).toBe(15_000);
