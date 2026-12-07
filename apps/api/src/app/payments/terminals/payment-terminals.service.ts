@@ -12,8 +12,10 @@ import type { CardTerminal, QrTerminal, WebTerminal } from './terminal-types';
  * How a brand's customers can pay online: by card in the card flow the
  * deployment runs (`CARD_PAYMENT_FLOW` — bound cards or the bank's page), and
  * by QR in the bank's app. Each needs the flow switched on AND the brand's own
- * terminal carrying that flow's section. Without either the brand's orders go
- * to the kitchen at once and are paid at the store.
+ * terminal carrying that flow's section. Without either the brand does not
+ * sell where the deployment takes payments online
+ * ({@link PaymentTerminalsService.sells}); on a deployment without online
+ * payments its orders go to the kitchen at once and are paid at the store.
  */
 export interface BrandOnlinePayment {
   card: boolean;
@@ -98,6 +100,52 @@ export class PaymentTerminalsService {
   async qrForBrand(brandId: string): Promise<QrTerminal | null> {
     const row = await this.activeRow(brandId);
     return row && hasSection(row, 'qr') ? this.qrOf(row) : null;
+  }
+
+  /**
+   * The deployment takes payments online at all: a card flow runs
+   * (`AGROPROMBANK_ENABLED`, or the Web-платёж), or the QR payment is
+   * switched on and set up. Only then does a store need an online payment
+   * at its brand's own terminal to sell ({@link sells}); a deployment
+   * without any (local development, the CI stands, where the QR switch is
+   * on by default but nothing is set up) keeps the pay-at-the-store path.
+   */
+  get takesOnlinePayment(): boolean {
+    return this.web.cardPaymentFlow !== 'none' || this.qr.isConfigured;
+  }
+
+  /**
+   * Whether a store with this online payment sells to customers (owner,
+   * 2026-12-07): where the deployment takes payments online, only with a
+   * way to pay online at its brand's own terminal. A brand without one is
+   * not on the storefronts — its stores are left out of the catalog and take
+   * no cart or order (docs/agroprombank-payments.md §13.3).
+   */
+  sells(online: BrandOnlinePayment): boolean {
+    return !this.takesOnlinePayment || online.card || online.qr;
+  }
+
+  /**
+   * How each store's customers can pay online: its brand's own terminal, QR
+   * only in a currency the QR payment takes. Keyed by store id.
+   */
+  async onlinePaymentByStore(
+    stores: ReadonlyArray<{ id: string; brandId: string; currency: string }>,
+  ): Promise<Map<string, BrandOnlinePayment>> {
+    const byBrand = await this.onlinePaymentByBrand(stores.map((s) => s.brandId));
+    const qrCurrencies = this.qr.offeredCurrencies;
+    return new Map(
+      stores.map((s) => {
+        const brand = byBrand.get(s.brandId) ?? NO_ONLINE_PAYMENT;
+        return [s.id, { card: brand.card, qr: brand.qr && qrCurrencies.includes(s.currency) }];
+      }),
+    );
+  }
+
+  /** {@link sells} for one store. */
+  async storeSells(store: { id: string; brandId: string; currency: string }): Promise<boolean> {
+    if (!this.takesOnlinePayment) return true;
+    return this.sells((await this.onlinePaymentByStore([store])).get(store.id) ?? NO_ONLINE_PAYMENT);
   }
 
   /** {@link onlinePaymentByBrand} for one brand. */

@@ -27,6 +27,7 @@ import { QueuePolicyService, asapVerdict } from '../kitchen/queue-policy.service
 import { StoreAvailabilityService, type StoreAvailabilityView } from '../kitchen/store-availability.service';
 import { optionsError } from '../option-groups/options-error';
 import { ProductOptionGroupsService } from '../option-groups/product-option-groups.service';
+import { PaymentTerminalsService } from '../payments/terminals/payment-terminals.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CartChangedException } from './cart-changed.exception';
 import type { AddCartItemDto, UpdateCartItemDto } from './dto/add-cart-item.dto';
@@ -96,6 +97,8 @@ export class CartService {
     private readonly optionGroups: ProductOptionGroupsService,
     /** Always provided by KitchenModule; unit tests written before the queue policy leave it out (= off). */
     @Optional() private readonly queue?: QueuePolicyService,
+    /** Always provided by PaymentHoldsModule; unit tests that predate the rule leave it out (every store sells). */
+    @Optional() private readonly terminals?: PaymentTerminalsService,
   ) {}
 
   async getForUserAndStore(userId: string, storeId: string): Promise<CartDto> {
@@ -491,15 +494,24 @@ export class CartService {
    * hours — see catalog/store-availability.ts). Adding to the cart and
    * placing the order both check it; the catalog only hides the rest, and a
    * direct link, a QR code or an old cart could still order from a store
-   * that is switched off or from an unapproved brand. Returns the store's
-   * brand id and its availability, which the order path reads for ASAP.
+   * that is switched off or from an unapproved brand. Where the deployment
+   * takes payments online, the store also has to sell: its brand takes an
+   * online payment at a terminal of its own (owner, 2026-12-07 —
+   * `PaymentTerminalsService.sells`). Returns the store's brand id and its
+   * availability, which the order path reads for ASAP.
    */
   async assertStoreTakesOrders(storeId: string): Promise<{ brandId: string; availability: StoreAvailabilityView }> {
     const store = await this.prisma.store.findUnique({
       where: { id: storeId },
-      select: { brandId: true, brand: { select: { moderationStatus: true } } },
+      select: { brandId: true, currency: true, brand: { select: { moderationStatus: true } } },
     });
     if (!store || store.brand.moderationStatus !== 'APPROVED') throw new NotFoundException('Store not found');
+    if (this.terminals && !(await this.terminals.storeSells({ id: storeId, ...store }))) {
+      throw checkoutError(
+        'STORE_NOT_TAKING_ORDERS',
+        'This store is not taking orders: its brand takes no online payment',
+      );
+    }
     const availability = await this.availability.forStore(storeId);
     if (!availability) throw new NotFoundException('Store not found');
     if (!availability.acceptingOrders) {

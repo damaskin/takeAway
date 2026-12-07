@@ -5,6 +5,7 @@ import type { ProductOptionGroup } from '@takeaway/shared-types';
 import { KitchenLoadService } from '../kitchen/kitchen-load.service';
 import { StoreAvailabilityService } from '../kitchen/store-availability.service';
 import { ProductOptionGroupsService } from '../option-groups/product-option-groups.service';
+import { PaymentTerminalsService } from '../payments/terminals/payment-terminals.service';
 import { SELLABLE_GROUPS, optionGroupsStub } from '../option-groups/testing/option-groups.stub';
 import { PrismaService } from '../prisma/prisma.service';
 import { CartChangedException } from './cart-changed.exception';
@@ -422,7 +423,11 @@ describe('CartService.addItem guards', () => {
     category: { visible: true, addOnsOnly: false },
   };
 
-  const build = async (prisma: Record<string, unknown>, rules = availability()) => {
+  const build = async (
+    prisma: Record<string, unknown>,
+    rules = availability(),
+    terminals?: Pick<PaymentTerminalsService, 'storeSells'>,
+  ) => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         CartService,
@@ -430,6 +435,7 @@ describe('CartService.addItem guards', () => {
         { provide: KitchenLoadService, useValue: {} },
         { provide: StoreAvailabilityService, useValue: rules },
         { provide: ProductOptionGroupsService, useValue: optionGroupsStub() },
+        ...(terminals ? [{ provide: PaymentTerminalsService, useValue: terminals }] : []),
       ],
     }).compile();
     return moduleRef.get(CartService);
@@ -488,6 +494,29 @@ describe('CartService.addItem guards', () => {
       message: 'This store is not taking orders right now',
       response: { code: 'STORE_NOT_TAKING_ORDERS' },
     });
+    expect(upsert).not.toHaveBeenCalled();
+  });
+
+  // Owner, 2026-12-07: a brand without an online payment at a terminal of
+  // its own does not sell, even through an old cart or a direct link.
+  it('refuses a store whose brand takes no online payment at a terminal of its own', async () => {
+    const upsert = jest.fn();
+    const storeSells = jest.fn().mockResolvedValue(false);
+    const service = await build(
+      {
+        product: { findUnique: jest.fn().mockResolvedValue(product) },
+        store: { findUnique: jest.fn().mockResolvedValue({ ...openStore, currency: 'RUP' }) },
+        cart: { upsert },
+      },
+      availability(),
+      { storeSells },
+    );
+
+    await expect(service.addItem('user-1', add)).rejects.toMatchObject({
+      status: 400,
+      response: { code: 'STORE_NOT_TAKING_ORDERS' },
+    });
+    expect(storeSells).toHaveBeenCalledWith(expect.objectContaining({ id: 'store-1', currency: 'RUP' }));
     expect(upsert).not.toHaveBeenCalled();
   });
 
