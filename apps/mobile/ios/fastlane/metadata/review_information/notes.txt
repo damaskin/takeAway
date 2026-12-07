@@ -7,6 +7,13 @@ takeAway lets customers pre-order coffee and food for pickup from partner coffee
 - Account deletion: Profile -> Delete account (Apple-linked accounts are asked to confirm with Apple, and the Apple tokens are revoked).
 - Privacy Policy: https://takeaway.md/privacy, Terms: https://takeaway.md/terms, Support: https://takeaway.md/support
 
+New in 1.9.0:
+- Stores with their own Agroprombank QR terminal offer "Оплата мобильным платежом": after checkout the app shows a QR invoice (5-minute timer) to pay in Agroprombank's own banking app; the order reaches the kitchen once the bank confirms the payment. Please do not pay it: the order would be prepared by a real coffee shop. "Отменить заказ" closes the invoice and cancels the unpaid order.
+- Stores without online payment take the order at once and the customer pays at the counter ("Оплата на месте").
+- takeAway promotions and a welcome bonus: the discount is filled into the order automatically and listed under Profile -> "Мои бонусы".
+- Loyalty points are shown in rubles; part of the balance can be spent, and points do not combine with a promo code.
+- Product variants and add-ons are grouped in collapsible sections.
+
 New in 1.8.0:
 - The product screen offers variants (size) and add-ons (milk, syrups) from one catalog; the price on the button updates as you choose.
 - A cancelled order says who cancelled it, why, and what happened to the money.
