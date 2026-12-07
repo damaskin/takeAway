@@ -1,7 +1,7 @@
 name: takeaway_mobile
 description: 'takeAway — pre-order coffee and food, skip the queue.'
 publish_to: 'none'
-version: 1.8.0+8
+version: 1.9.0+9
 
 environment:
   sdk: ^3.10.7
