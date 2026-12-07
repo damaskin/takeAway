@@ -73,14 +73,23 @@ export class CatalogService {
     stores: ReadonlyArray<{ id: string; brandId: string; currency: string }>,
   ): Promise<Map<string, StoreOnlinePayment> | null> {
     if (!this.terminals) return null;
-    const byBrand = await this.terminals.onlinePaymentByBrand(stores.map((s) => s.brandId));
-    const qrCurrencies = this.flags.qrPaymentCurrencies;
-    return new Map(
-      stores.map((s) => {
-        const brand = byBrand.get(s.brandId) ?? NO_ONLINE_PAYMENT;
-        return [s.id, { card: brand.card, qr: brand.qr && qrCurrencies.includes(s.currency) }];
-      }),
-    );
+    return this.terminals.onlinePaymentByStore(stores);
+  }
+
+  /**
+   * Whether the store sells to customers: where the deployment takes
+   * payments online, only with an online payment at its brand's own terminal
+   * (owner, 2026-12-07 — {@link PaymentTerminalsService.sells}). Unit tests
+   * that predate the terminals leave them out: every store sells.
+   */
+  private sells(online: Map<string, StoreOnlinePayment> | null, storeId: string): boolean {
+    if (!online || !this.terminals) return true;
+    return this.terminals.sells(online.get(storeId) ?? NO_ONLINE_PAYMENT);
+  }
+
+  /** 404 for a store that does not sell, as for one that does not exist. */
+  private async assertSells(store: { id: string; brandId: string; currency: string }): Promise<void> {
+    if (this.terminals && !(await this.terminals.storeSells(store))) throw new NotFoundException('Store not found');
   }
 
   /**
@@ -95,7 +104,7 @@ export class CatalogService {
   }
 
   async listStores(query: ListStoresQueryDto): Promise<StoreListItemDto[]> {
-    const stores = await this.prisma.store.findMany({
+    const candidates = await this.prisma.store.findMany({
       where: {
         status: { not: 'CLOSED' },
         brand: { moderationStatus: 'APPROVED' },
@@ -114,8 +123,10 @@ export class CatalogService {
     // computed figure: the store's fixed overhead plus what the queue owes
     // (and the busy wait while the kitchen has pressed «Загружены») plus a
     // typical order's cooking, pushed to the first slot with room.
+    // A store whose brand takes no online payment is left out altogether.
+    const online = await this.onlinePaymentOf(candidates);
+    const stores = candidates.filter((s) => this.sells(online, s.id));
     const availability = await this.availability.evaluate(stores);
-    const online = await this.onlinePaymentOf(stores);
 
     const hasPoint = typeof query.lat === 'number' && typeof query.lng === 'number';
     const radius = query.radius ?? 5000;
@@ -207,7 +218,7 @@ export class CatalogService {
     return windows.map((w) => ({ from: new Date(w.from).toISOString(), to: new Date(w.to).toISOString() }));
   }
 
-  /** A store a customer may order from (not switched off, its brand approved), by id or slug. */
+  /** A store a customer may order from (not switched off, its brand approved and selling), by id or slug. */
   private async findOrderableStore(idOrSlug: string): Promise<{ id: string }> {
     const store = await this.prisma.store.findFirst({
       where: {
@@ -215,10 +226,11 @@ export class CatalogService {
         status: { not: 'CLOSED' },
         brand: { moderationStatus: 'APPROVED' },
       },
-      select: { id: true },
+      select: { id: true, brandId: true, currency: true },
     });
     if (!store) throw new NotFoundException('Store not found');
-    return store;
+    await this.assertSells(store);
+    return { id: store.id };
   }
 
   /** The queue positions of the customer's cart at this store, else one typical position. */
@@ -249,10 +261,11 @@ export class CatalogService {
       },
     });
     if (!store) throw new NotFoundException('Store not found');
+    const online = await this.onlinePaymentOf([store]);
+    if (!this.sells(online, store.id)) throw new NotFoundException('Store not found');
 
     const view = (await this.availability.evaluate([store])).get(store.id);
     const currentEtaSeconds = view?.currentEtaSeconds ?? store.baseEtaSeconds;
-    const online = await this.onlinePaymentOf([store]);
 
     return {
       id: store.id,
@@ -310,9 +323,10 @@ export class CatalogService {
         OR: [{ id: storeIdOrSlug }, { slug: storeIdOrSlug }],
         brand: { moderationStatus: 'APPROVED' },
       },
-      select: { id: true, slug: true, brandId: true },
+      select: { id: true, slug: true, brandId: true, currency: true },
     });
     if (!store) throw new NotFoundException('Store not found');
+    await this.assertSells(store);
 
     const stopListEntries = await this.prisma.stopListEntry.findMany({
       where: { storeId: store.id, ...activeStopWhere() },
@@ -395,9 +409,10 @@ export class CatalogService {
     if (storeIdOrSlug) {
       const found = await this.prisma.store.findFirst({
         where: { OR: [{ id: storeIdOrSlug }, { slug: storeIdOrSlug }] },
-        select: { id: true, brandId: true },
+        select: { id: true, brandId: true, currency: true },
       });
       if (!found) throw new NotFoundException('Store not found');
+      await this.assertSells(found);
       store = found;
     }
     const now = new Date();

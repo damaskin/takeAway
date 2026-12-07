@@ -89,8 +89,8 @@ describe('PaymentTerminalComponent («Платёжный терминал»)', (
 
     expect(api.get).toHaveBeenCalledWith('b1');
     const flows = text(byTestId('payment-terminal-flows'));
-    expect(flows).toContain('Привязанные карты: нет своего терминала — оплата на месте');
-    expect(flows).toContain('Web-платёж: нет своего терминала — оплата на месте');
+    expect(flows).toContain('Привязанные карты: не подключено — гостям недоступно');
+    expect(flows).toContain('Web-платёж: не подключено — гостям недоступно');
     expect(flows).not.toContain('по умолчанию');
     expect(flows).toContain('Мобильный платёж (QR): терминал бренда · QRT123456789012345');
   });

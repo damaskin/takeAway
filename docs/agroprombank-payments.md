@@ -754,7 +754,9 @@ the QR payment is switched on, `[]` otherwise; always present. A client offers
 `onlinePayment.qr` is true (its brand's own QR terminal, §13.3).
 `PaymentHoldsService.paymentRequired` treats a new order as needing payment
 when its brand's own terminal takes it online — by card in the card flow, or
-by QR in a currency QR takes; otherwise the order is paid at the store.
+by QR in a currency QR takes; otherwise the order is paid at the store —
+which, since 2026-12-07, happens only on a deployment that takes no payment
+online: elsewhere such a store does not sell at all (§13.3).
 
 Switching `AGROPROMBANK_QR_ENABLED` off stops new invoices only. As long as
 the terminal and the credentials are configured, money already taken by QR
@@ -1118,13 +1120,29 @@ Decided 2026-11-27 (owner; Maxim's check of 18.11, п.3: «если я убра�
   bound cards and Web-платёж, `QR_PAYMENT_DISABLED` for QR). takeAway's
   default terminal is never used in its place — before 2026-11-27 it was,
   and the brand's guests' money landed on takeAway's account with nobody
-  passing it on. The admin card shows each flow as «терминал бренда» or «нет
-  своего терминала — оплата на месте».
+  passing it on. The admin card shows each flow as «терминал бренда» or «не
+  подключено — гостям недоступно».
 - **What the customer sees.** The public store (`GET /stores`,
   `GET /stores/:id`) carries `onlinePayment: { card, qr }` — the card flow of
   `/config/features` and the QR payment at the brand's own terminal, QR
   already checked against the store currency. The clients offer only those.
-  With both false the checkout says «Оплата на месте», the order is placed
+- **A brand without an online payment does not sell** (owner, 2026-12-07;
+  Maxim's check of 07.12, п.4: «если бизнес не принимает оплату и не
+  предоставляет нам свои данные для настройки приема платежей, то нам такой
+  бизнес в принципе не нужен»). Where the deployment takes payments online at
+  all — a card flow runs (`AGROPROMBANK_ENABLED`, or the Web-платёж) or the QR
+  payment is switched on and set up (`PaymentTerminalsService.takesOnlinePayment`)
+  — a store sells only when its `onlinePayment` has `card` or `qr`
+  (`PaymentTerminalsService.sells`). A store that does not sell is left out of
+  `GET /stores`; its page, menu, pickup slots, ready windows and product pages
+  answer `404 Store not found`; adding to a cart and placing an order (an old
+  cart, a direct link) answer `400 STORE_NOT_TAKING_ORDERS`. The brand sees
+  it in «Запуск бренда» («Оплата»: «Без своего платёжного терминала бренд не
+  продаёт»), in «Настройки» and on the admin's terminal card.
+- **Pay at the store** is what is left of the 2026-11-27 rule on a deployment
+  that takes no payment online (local development, the CI stands): there a
+  store without an online payment still sells. With both false the checkout
+  says «Оплата на месте», the order is placed
   without a payment step, goes to the kitchen at once (`kitchenVisibleAt`
   set at creation) and comes back with `payAtCounter: true`; the order page
   shows «Оплата на месте» instead of «Оплачено». `PaymentHoldsService.paymentRequired`

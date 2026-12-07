@@ -122,49 +122,83 @@ describe('CatalogService', () => {
     expect(prisma.store.findFirst.mock.calls[0]?.[0].include.brand.select).not.toHaveProperty('themeOverrides');
   });
 
-  // Owner, 2026-11-27: a brand takes online payment only on its own terminal;
-  // without one its orders are paid at the store.
-  it("says per store how its brand's own terminal takes payment online, QR only in the currency QR takes", async () => {
-    const terminals = {
-      onlinePaymentByBrand: jest.fn().mockResolvedValue(
-        new Map([
-          ['brand-1', { card: false, qr: true }],
-          ['brand-2', { card: false, qr: true }],
-          ['brand-3', { card: false, qr: false }],
-        ]),
-      ),
-    };
-    const moduleRef = await Test.createTestingModule({
-      providers: [
-        CatalogService,
-        { provide: PrismaService, useValue: prisma },
-        { provide: FeatureFlagsService, useValue: { deliveryEnabled: true, qrPaymentCurrencies: ['RUP'] } },
-        KitchenLoadService,
-        StoreAvailabilityService,
-        { provide: ConfigService, useValue: { get: () => undefined } },
-        { provide: ProductOptionGroupsService, useValue: optionGroupsStub() },
-        { provide: PaymentTerminalsService, useValue: terminals },
-      ],
-    }).compile();
-    const withTerminals = moduleRef.get(CatalogService);
-    prisma.store.findMany.mockResolvedValue([
-      storeFixture({ id: 'rup', currency: 'RUP' }),
-      storeFixture({ id: 'usd', brandId: 'brand-2', currency: 'USD' }),
-      storeFixture({ id: 'none', brandId: 'brand-3', currency: 'RUP' }),
+  // Owner, 2026-11-27: a brand takes online payment only on its own terminal.
+  // Owner, 2026-12-07: where the deployment takes payments online, a brand
+  // without one does not sell — its stores are not on the storefronts.
+  describe('online payment at the brand terminal', () => {
+    const online = new Map([
+      ['rup', { card: false, qr: true }],
+      ['usd', { card: false, qr: false }],
+      ['none', { card: false, qr: false }],
     ]);
 
-    const listed = await withTerminals.listStores({});
+    async function withTerminals(takesOnlinePayment: boolean) {
+      const sells = (o: { card: boolean; qr: boolean }) => !takesOnlinePayment || o.card || o.qr;
+      const terminals = {
+        takesOnlinePayment,
+        sells,
+        onlinePaymentByStore: jest.fn(
+          async (stores: ReadonlyArray<{ id: string }>) =>
+            new Map(stores.map((s) => [s.id, online.get(s.id) ?? { card: false, qr: false }])),
+        ),
+        storeSells: jest.fn(async (s: { id: string }) => sells(online.get(s.id) ?? { card: false, qr: false })),
+      };
+      const moduleRef = await Test.createTestingModule({
+        providers: [
+          CatalogService,
+          { provide: PrismaService, useValue: prisma },
+          { provide: FeatureFlagsService, useValue: { deliveryEnabled: true, qrPaymentCurrencies: ['RUP'] } },
+          KitchenLoadService,
+          StoreAvailabilityService,
+          { provide: ConfigService, useValue: { get: () => undefined } },
+          { provide: ProductOptionGroupsService, useValue: optionGroupsStub() },
+          { provide: PaymentTerminalsService, useValue: terminals },
+        ],
+      }).compile();
+      return { catalog: moduleRef.get(CatalogService), terminals };
+    }
 
-    expect(terminals.onlinePaymentByBrand).toHaveBeenCalledWith(['brand-1', 'brand-2', 'brand-3']);
-    expect(Object.fromEntries(listed.map((s) => [s.id, s.onlinePayment]))).toEqual({
-      rup: { card: false, qr: true },
-      usd: { card: false, qr: false },
-      none: { card: false, qr: false },
+    beforeEach(() => {
+      prisma.store.findMany.mockResolvedValue([
+        storeFixture({ id: 'rup', currency: 'RUP' }),
+        storeFixture({ id: 'usd', brandId: 'brand-2', currency: 'USD' }),
+        storeFixture({ id: 'none', brandId: 'brand-3', currency: 'RUP' }),
+      ]);
     });
 
-    prisma.store.findFirst.mockResolvedValue(storeFixture({ currency: 'RUP' }));
-    await expect(withTerminals.getStore('store-1')).resolves.toMatchObject({
-      onlinePayment: { card: false, qr: true },
+    it('lists only the stores whose brand takes an online payment, and says how', async () => {
+      const { catalog, terminals } = await withTerminals(true);
+
+      const listed = await catalog.listStores({});
+
+      expect(terminals.onlinePaymentByStore).toHaveBeenCalledWith([
+        expect.objectContaining({ id: 'rup', brandId: 'brand-1', currency: 'RUP' }),
+        expect.objectContaining({ id: 'usd', brandId: 'brand-2', currency: 'USD' }),
+        expect.objectContaining({ id: 'none', brandId: 'brand-3', currency: 'RUP' }),
+      ]);
+      expect(listed.map((s) => [s.id, s.onlinePayment])).toEqual([['rup', { card: false, qr: true }]]);
+    });
+
+    it('answers 404 for the page, menu, slots and products of a store that does not sell', async () => {
+      const { catalog } = await withTerminals(true);
+      prisma.store.findFirst.mockResolvedValue(storeFixture({ id: 'none', brandId: 'brand-3', currency: 'RUP' }));
+
+      await expect(catalog.getStore('none')).rejects.toBeInstanceOf(NotFoundException);
+      await expect(catalog.getMenu('none')).rejects.toBeInstanceOf(NotFoundException);
+      await expect(catalog.getPickupSlots('none')).rejects.toBeInstanceOf(NotFoundException);
+      await expect(catalog.getProduct('latte', 'none')).rejects.toBeInstanceOf(NotFoundException);
+
+      prisma.store.findFirst.mockResolvedValue(storeFixture({ id: 'rup', currency: 'RUP' }));
+      await expect(catalog.getStore('rup')).resolves.toMatchObject({ onlinePayment: { card: false, qr: true } });
+    });
+
+    it('keeps every store where the deployment takes no payment online (paid at the store)', async () => {
+      const { catalog } = await withTerminals(false);
+
+      const listed = await catalog.listStores({});
+
+      expect(listed.map((s) => s.id).sort()).toEqual(['none', 'rup', 'usd']);
+      expect(listed.find((s) => s.id === 'none')?.onlinePayment).toEqual({ card: false, qr: false });
     });
   });
 

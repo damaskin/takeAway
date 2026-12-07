@@ -1137,12 +1137,12 @@ export const TRANSLATIONS_EN: TranslationTree = {
         payments: {
           title: 'Payments',
           done: 'Mobile payment is connected: customers’ money goes to your account.',
-          todo: 'To take «Mobile payment» through takeAway:',
+          todo: 'A brand without a payment terminal of its own does not sell: customers do not see its stores. To take «Mobile payment» through takeAway:',
         },
         moderation: {
           title: 'Review',
           PENDING: 'Under review — usually within one business day.',
-          APPROVED: 'Approved and visible to customers.',
+          APPROVED: 'Approved. Customers see it once payments are connected.',
           REJECTED: 'Changes needed — see the reason in the banner at the top.',
         },
         saved: 'Saved — step done:',
@@ -1427,7 +1427,7 @@ export const TRANSLATIONS_EN: TranslationTree = {
       terminal: {
         label: 'Payment terminal',
         connected: 'your venue’s own terminal is connected — guests’ payments land on your account',
-        default: 'not connected yet. To take «Mobile payment»:',
+        default: 'not connected yet — until it is, customers do not see your venues. To take «Mobile payment»:',
       },
       title: 'Brand settings',
       subtitle: 'Edit your brand name, logo, currency and theme colors.',
@@ -1492,8 +1492,8 @@ export const TRANSLATIONS_EN: TranslationTree = {
         title: 'Payment terminal',
         flows: { card: 'Bound cards', web: 'Web payment', qr: 'Mobile payment (QR)' },
         sourceBrand: 'the brand’s terminal',
-        sourceNone: 'no terminal of its own — paid at the store',
-        hint: 'The guest’s money for an order lands on the brand’s terminal. A payment method without a terminal of its own is not offered to the brand’s guests: with no section at all, the brand’s orders go straight to the kitchen and are paid at the store. A refund always goes back through the terminal that took the payment.',
+        sourceNone: 'not connected — not offered to guests',
+        hint: 'The guest’s money for an order lands on the brand’s terminal. A payment method without a terminal of its own is not offered to the brand’s guests, and with no section at all the brand does not sell: customers do not see its stores and cannot order there. A refund always goes back through the terminal that took the payment.',
         updated: 'Changed {{date}} · {{name}}',
         common: 'General',
         fields: {
@@ -1529,7 +1529,7 @@ export const TRANSLATIONS_EN: TranslationTree = {
         check: 'Check connection',
         remove: 'Remove terminal',
         removeConfirm:
-          'The brand stops taking online payment: new orders go to the kitchen unpaid and are paid at the store. Refunds of payments already taken still go through this terminal.',
+          'The brand stops taking online payment and its stores disappear for customers: nobody can order there. Refunds of payments already taken still go through this terminal.',
         saved: 'Saved',
         outcome: { OK: 'connected', ANSWERED: 'the bank answered', FAILED: 'no connection' },
       },
