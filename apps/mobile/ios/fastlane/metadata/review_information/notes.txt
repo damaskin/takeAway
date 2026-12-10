@@ -2,7 +2,7 @@ takeAway lets customers pre-order coffee and food for pickup from partner coffee
 
 - Browsing stores and menus needs no account.
 - To order, sign in with Apple (or Google / Telegram) from the sign-in sheet that opens when you add an item to the cart. No demo account is needed.
-- Stores on the list: a store is shown only once its bank terminal for online payment is connected. We are moving to a new payment method (ZAO Agroprombank QR invoices), so at the moment the list holds one store, "takeAway · тест оплаты" in Tiraspol, Moldova: our own store, where we verify live payments with a short menu. Partner coffee shops return to the list as the bank connects their terminals; no app update is needed for that.
+- Stores on the list: a store is shown only once its bank terminal for online payment is connected. We are moving to a new payment method (ZAO Agroprombank QR invoices), so at the moment the list holds one store, "takeAway · Покровская" in Tiraspol, Moldova: our own store, where we verify live payments with a short menu. Partner coffee shops join the list as the bank connects their terminals; no app update is needed for that.
 - How to see the order flow: open the store, add a drink to the cart, sign in, check out. The app then shows a QR invoice that can only be paid in Agroprombank's own banking app by a customer of that bank, so please stop there; "Отменить заказ" cancels the unpaid order. Payments are live, there is no sandbox.
 - Goods are physical and consumed outside the app, so payments do not use In-App Purchase (guideline 3.1.3(e)).
 - Account deletion: Profile -> Delete account (Apple-linked accounts are asked to confirm with Apple, and the Apple tokens are revoked).
