@@ -94,6 +94,13 @@ def distribution_identity
   line[/\b[0-9A-F]{40}\b/]
 end
 
+# The name of the profile lane signing made. Not always PROFILE_NAME: while the
+# portal still holds that name for another certificate, sigh adds a suffix.
+def profile_name
+  file = File.join(BUILD_DIR, "AppStore_#{APP_ID}.mobileprovision")
+  File.exist?(file) ? FastlaneCore::ProvisioningProfile.name(file) : PROFILE_NAME
+end
+
 # pubspec.yaml `version: 1.2.3+4` → "1.2.3". The build number is not taken
 # from there: TestFlight refuses one it has already seen.
 def build_name
@@ -240,7 +247,7 @@ platform :ios do
       build_configurations: [CONFIGURATION],
       team_id: TEAM_ID,
       code_sign_identity: "Apple Distribution",
-      profile_name: PROFILE_NAME
+      profile_name: profile_name
     )
 
     build_app(
@@ -256,7 +263,7 @@ platform :ios do
         signingStyle: "manual",
         teamID: TEAM_ID,
         signingCertificate: identity,
-        provisioningProfiles: { APP_ID => PROFILE_NAME }
+        provisioningProfiles: { APP_ID => profile_name }
       },
       xcargs: "OTHER_CODE_SIGN_FLAGS='--keychain #{keychain_path}'"
     )
