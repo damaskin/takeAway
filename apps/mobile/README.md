@@ -316,14 +316,18 @@ moved from Vladislav Socolov's team (`4VC4JRTQG9`) before its first App Store
 release, App Transfer only moves released apps, and Apple never gives a bundle
 id with uploaded builds to anyone else.
 
-Set up once (done on the Mac mini; moved to the own team on 2026-09-27):
+Set up once (done on the Mac mini; moved to the own team on 2026-09-27, set up
+again on 2026-12-09 after the Mac was reinstalled). Tools, caches and build
+output live on the external drive, `/Volumes/External`; only secrets, the build
+keychain and the iOS platform are on the internal disk:
 
-1. `~/.appstoreconnect/takeaway.env`, mode 600. It reuses the team's key and
-   keychain shared by every app of the team:
+1. `~/.appstoreconnect/takeaway.env`, mode 600:
 
    ```bash
-   . "$HOME/.appstoreconnect/fgn8r2d6qw.env"   # ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_PATH, KEYCHAIN_PASSWORD, BUILD_KEYCHAIN, APPLE_TEAM_ID
-   FLUTTER=$HOME/sdk/flutter-3.38.8/bin/flutter
+   ASC_KEY_ID=… ASC_ISSUER_ID=… ASC_KEY_PATH=…
+   APPLE_TEAM_ID=FGN8R2D6QW BUILD_KEYCHAIN=…
+   . "$HOME/.appstoreconnect/keychain.env"      # KEYCHAIN_PASSWORD
+   . /Volumes/External/Toolchain/env.sh         # FLUTTER, GEM_HOME, PUB_CACHE, DEVELOPER_DIR, PATH …
    ```
 
    For another team: an App Store Connect API key with the **Admin** role
@@ -336,15 +340,27 @@ Set up once (done on the Mac mini; moved to the own team on 2026-09-27):
    offer it: iOS, SKU `md.takeaway.ios`, primary language Russian. Apple
    refuses to create the record through the API.
 3. `apps/mobile/config/prod.json`, a copy of `prod.example.json`.
-4. Flutter 3.38.8 in `~/sdk/flutter-3.38.8`: the Homebrew one on the Mac is
-   older than the project's Dart constraint.
+4. `/Volumes/External/Toolchain`: Ruby, fastlane, CocoaPods and Flutter 3.38.8,
+   with `env.sh` pointing every cache there.
+5. Xcode in `/Volumes/External/Applications/Xcode.app`. `env.sh` selects it with
+   `DEVELOPER_DIR`, not `xcode-select -s`: with the drive unplugged that would
+   break `git` and the other system shims. Dart build hooks (`objective_c`) run
+   without `DEVELOPER_DIR`, so `Toolchain/shims/xcrun`, first in `PATH`, sets it
+   again; without it Flutter fails with a misleading «select a Development
+   Team».
+6. The iOS platform of that Xcode. Without it even a device build stops at
+   «iOS 26.5 is not installed», and Xcode takes it from the internal disk only:
+
+   ```bash
+   xcrun simctl runtime add /Volumes/External/Toolchain/platforms/<bundle>/Restore/<image>.dmg
+   ```
 
 Each release (the archive takes a while — keep it off the SSH session):
 
 ```bash
-cd ~/MyWorks/takeAway && git fetch && git checkout -f -B <branch> origin/<branch>
-nohup bash apps/mobile/scripts/ios-testflight.sh > /tmp/takeaway-ios.log 2>&1 &
-tail -f /tmp/takeaway-ios.log
+cd /Volumes/External/Builds/takeAway   # no GitHub access there: bring the commit over as a git bundle
+nohup bash apps/mobile/scripts/ios-testflight.sh > /Volumes/External/Toolchain/build.log 2>&1 &
+tail -f /Volumes/External/Toolchain/build.log
 ```
 
 The lanes run `signing` (Bundle ID with Push and Sign in with Apple,
