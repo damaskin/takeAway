@@ -28,12 +28,15 @@ export interface PushMessage {
   /** Optional deep-link back to the order. */
   orderId?: string;
   /**
-   * Machine-readable tag so each provider can route correctly. `order_delayed`:
-   * the order ran past its promised time (`data.orderId`), sent once. `campaign` —
-   * a brand's campaign, `announcement` — a platform announcement: both have
-   * an item in the customer's «Уведомления», and a tap opens it.
+   * Machine-readable tag so each provider can route correctly. `order_paid`:
+   * external-app payment (Agroprombank QR) confirmed while the customer is in
+   * the bank's app (`data.orderId`). `order_delayed`: the order ran past its
+   * promised time (`data.orderId`), sent once. `campaign` — a brand's
+   * campaign, `announcement` — a platform announcement: both have an item in
+   * the customer's «Уведомления», and a tap opens it.
    */
   kind:
+    | 'order_paid'
     | 'order_status'
     | 'order_ready'
     | 'order_out_for_delivery'

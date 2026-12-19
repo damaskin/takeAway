@@ -122,7 +122,7 @@ export class OrderSettlementService {
    * for it at that point. This is the moment the board and the staff alerts
    * should hear about it; the capture on accept then stays quiet.
    */
-  async announceHeld(orderId: string): Promise<void> {
+  async announceHeld(orderId: string, options: { notifyCustomerPaid?: boolean } = {}): Promise<void> {
     // The acceptance clock starts with the hold; a second hold on the same
     // order (a retried payment) does not restart it.
     await this.prisma.order.updateMany({
@@ -133,6 +133,9 @@ export class OrderSettlementService {
     if (!order || order.status !== 'CREATED') return;
     await this.pushToKds(order);
     void this.notifications.notifyBrandStaffNewOrder(orderLike(order), { paid: false });
+    if (options.notifyCustomerPaid) {
+      void this.notifications.notifyOrderPaid(orderLike(order));
+    }
   }
 
   /**

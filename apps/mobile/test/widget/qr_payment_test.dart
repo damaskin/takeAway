@@ -6,8 +6,10 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:takeaway_api/takeaway_api.dart';
 import 'package:takeaway_mobile/app/router.dart';
 import 'package:takeaway_mobile/core/providers.dart';
+import 'package:takeaway_mobile/core/push/push_service.dart';
 
 import '../helpers/fake_api.dart';
+import '../helpers/fake_push.dart';
 import '../helpers/harness.dart';
 
 /// Cards on the bank's page and QR in the bank's app, both on.
@@ -105,6 +107,10 @@ void main() {
       expect(find.text(_total), findsOneWidget);
       expect(find.textContaining('Код действует ещё 9:5'), findsOneWidget);
       expect(find.text('Отсканируйте код в приложении Агропромбанка (раздел «Оплата по QR»)'), findsOneWidget);
+      expect(
+        find.text('После оплаты в приложении банка вернитесь в takeAway — заказ обновится автоматически.'),
+        findsOneWidget,
+      );
       expect(find.text('Код можно отсканировать и с другого устройства.'), findsNothing);
       expect(api.qrPolls, isEmpty, reason: 'checkout handed the invoice over; nothing asked twice');
 
@@ -161,6 +167,10 @@ void main() {
       expect(api.qrStarts, ['ord_1']);
       expect(find.byKey(const ValueKey('qr-open-bank')), findsNothing);
       expect(find.text('Код можно отсканировать и с другого устройства.'), findsOneWidget);
+      expect(
+        find.text('После оплаты в приложении банка вернитесь в takeAway — заказ обновится автоматически.'),
+        findsNothing,
+      );
       await h.unmount(tester);
     });
 
@@ -401,6 +411,88 @@ void main() {
       await _openOrder(tester, h);
       expect(find.text('Спишем при принятии заказа'), findsOneWidget);
       expect(find.text('Оплачено мобильным платежом'), findsNothing);
+      await h.unmount(tester);
+    });
+  });
+
+  group('returning to the app from QR payment', () {
+    testWidgets('tapping the order_paid push replaces the QR screen with the order without duplicates', (tester) async {
+      late FakePushService push;
+      final api = _rupStore(_qrOnly)..seedCart(FakeApi.croissant());
+      final h = await pumpApp(
+        tester,
+        api: api,
+        overrides: [pushServiceProvider.overrideWith((ref) => push = FakePushService(ref))],
+      );
+      await _openCheckout(tester);
+      await tester.tap(find.textContaining('Оплатить'));
+      await settle(tester, const Duration(seconds: 2));
+      expect(find.byType(QrImageView), findsOneWidget);
+
+      await _toBackground(tester);
+      api
+        ..qrStatus = 'PAID'
+        ..currentOrder = FakeApi.sampleOrder(currency: 'RUP', payment: _heldByQr);
+
+      // Customer taps the «Оплата прошла» push banner over the bank app, which
+      // also resumes the app: must land on one OrderStatusScreen with no QR
+      // screen left underneath.
+      push.tap(PushMessage.fromData({'kind': 'order_paid', 'orderId': 'ord_1'}));
+      await _toForeground(tester);
+      await settle(tester);
+
+      expect(find.text('Заказ #4821', skipOffstage: false), findsOneWidget);
+      expect(find.byType(QrImageView, skipOffstage: false), findsNothing);
+      expect(find.text('Оплачено мобильным платежом'), findsOneWidget);
+
+      // Closing the order goes back to the menu, not back to a stale QR screen.
+      await tester.tap(find.byIcon(Icons.close_rounded).first);
+      await settle(tester);
+      expect(find.byType(QrImageView), findsNothing);
+      await h.unmount(tester);
+    });
+
+    testWidgets('a foreground order_paid push on the QR screen does not show a noisy banner', (tester) async {
+      late FakePushService push;
+      final api = _rupStore(_qrOnly)..seedCart(FakeApi.croissant());
+      final h = await pumpApp(
+        tester,
+        api: api,
+        overrides: [pushServiceProvider.overrideWith((ref) => push = FakePushService(ref))],
+      );
+      await _openCheckout(tester);
+      await tester.tap(find.textContaining('Оплатить'));
+      await settle(tester, const Duration(seconds: 2));
+      expect(find.byType(QrImageView), findsOneWidget);
+
+      push.receive(
+        PushMessage.fromData(
+          {'kind': 'order_paid', 'orderId': 'ord_1'},
+          title: 'Оплата прошла · #4821',
+          body: 'Заказ передан точке — нажмите, чтобы вернуться в takeAway.',
+        ),
+      );
+      await tester.pump();
+      expect(find.textContaining('Оплата прошла · #4821'), findsNothing);
+      await h.unmount(tester);
+    });
+
+    testWidgets('takeaway://pay deep link replaces the QR screen with the order', (tester) async {
+      final api = _rupStore(_qrOnly)..seedCart(FakeApi.croissant());
+      final h = await pumpApp(tester, api: api);
+      await _openCheckout(tester);
+      await tester.tap(find.textContaining('Оплатить'));
+      await settle(tester, const Duration(seconds: 2));
+      expect(find.byType(QrImageView), findsOneWidget);
+
+      api
+        ..qrStatus = 'PAID'
+        ..currentOrder = FakeApi.sampleOrder(currency: 'RUP', payment: _heldByQr);
+      h.webPayments.deliver(Uri.parse('takeaway://pay?orderId=ord_1&status=pending'));
+      await settle(tester);
+
+      expect(find.text('Заказ #4821', skipOffstage: false), findsOneWidget);
+      expect(find.byType(QrImageView, skipOffstage: false), findsNothing);
       await h.unmount(tester);
     });
   });

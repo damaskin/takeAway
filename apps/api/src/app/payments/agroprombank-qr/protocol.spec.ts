@@ -371,6 +371,15 @@ describe('QR payment protocol', () => {
       expect(formatAppLink('https://pay.example/qr?c={code}&e={extid}&t={terminal}', { ...values, code })).toBe(
         'https://pay.example/qr?c=QRT169007299815722%3A1250%3A1100042&e=1100042&t=QRT169007299815722',
       );
+      expect(
+        formatAppLink('https://pay.example/qr?c={code}&returnUrl={returnUrl}', {
+          ...values,
+          code,
+          returnUrl: 'takeaway://pay?orderId=ord-1&status=pending',
+        }),
+      ).toBe(
+        'https://pay.example/qr?c=QRT169007299815722%3A1250%3A1100042&returnUrl=takeaway%3A%2F%2Fpay%3ForderId%3Dord-1%26status%3Dpending',
+      );
       expect(formatAppLink(null, { ...values, code })).toBeNull();
     });
   });

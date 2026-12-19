@@ -643,6 +643,10 @@
   "@qrPayOtherDevice": {
     "description": "QR payment screen, when the bank's app cannot be opened from this phone: the code can be scanned from a second phone."
   },
+  "qrPayReturnHint": "After paying in the bank app, return to takeAway — your order will update automatically.",
+  "@qrPayReturnHint": {
+    "description": "QR payment screen, when the bank's app can be opened from this phone: Agroprombank's app does not redirect back after payment, so tell the customer to switch back."
+  },
   "qrPayOpenBankApp": "Open the bank app",
   "qrPayBankAppNotOpened": "Couldn't open the bank app. Scan the code in it instead.",
   "qrPayValidFor": "The code is valid for {time}",

@@ -81,6 +81,15 @@ export class AgroprombankQrConfig {
   }
 
   /**
+   * Mobile deep-link base (`takeaway://pay`, or `takeawaytest://pay` on
+   * staging — same setting as Web-платёж). Expands `{returnUrl}` in
+   * `AGROPROMBANK_QR_APP_LINK` if the bank ever supports a return parameter.
+   */
+  get mobileReturnBase(): string {
+    return this.str('MOBILE_PAYMENT_RETURN_URL') ?? 'takeaway://pay';
+  }
+
+  /**
    * How long an invoice is offered before it is closed: 5 minutes (Maxim,
    * п.7, 2026-12-02 — 10 was too long to wait). Kept at or below the
    * unpaid-order TTL (`ORDER_PAYMENT_TTL_MINUTES`, 15), so an order is not

@@ -333,6 +333,40 @@ export class NotificationsService {
   }
 
   /**
+   * «Оплата прошла»: sent when an external-app payment (Agroprombank QR)
+   * confirms while the customer is still in the bank's app. Agroprombank's
+   * Mobile Payment protocol has no return-URL redirect back to takeAway, so a
+   * push banner carrying `orderId` lets one tap return straight to the order.
+   */
+  async notifyOrderPaid(order: OrderLike): Promise<void> {
+    const recipient = await this.loadRecipient(order.userId);
+    if (!recipient || !recipient.notifyOrderUpdates) return;
+    const code = `#${order.orderCode}`;
+    const message: PushMessage =
+      recipient.locale === 'EN'
+        ? {
+            kind: 'order_paid',
+            title: `Payment received · ${code}`,
+            body: 'Your order is with the store — tap to return to takeAway.',
+            orderId: order.id,
+          }
+        : {
+            kind: 'order_paid',
+            title: `Оплата прошла · ${code}`,
+            body: 'Заказ передан точке — нажмите, чтобы вернуться в takeAway.',
+            orderId: order.id,
+          };
+    const result = await this.deliver(recipient, message, 'push');
+    if (result.outcome !== 'sent') {
+      this.logger.warn(
+        `Order ${order.orderCode} paid push not delivered to user ${order.userId}: ${
+          result.outcome === 'no_channel' ? 'no push token or Telegram chat' : result.error
+        }`,
+      );
+    }
+  }
+
+  /**
    * «Немного задерживаемся»: the order is accepted but ran past the time the
    * customer was promised. Sent once per order (Order.lateNotifiedAt), as
    * an order push (`order_delayed`) honouring the order-updates opt-out.

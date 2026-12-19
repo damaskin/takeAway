@@ -278,18 +278,20 @@ export function formatQrCode(
 
 /**
  * The link that opens the bank's app on the same phone, from
- * `AGROPROMBANK_QR_APP_LINK`: `{code}` (the QR text), `{extid}` and
- * `{terminal}`, each URL-encoded. `null` when no link is configured.
+ * `AGROPROMBANK_QR_APP_LINK`: `{code}` (the QR text), `{extid}`, `{terminal}`
+ * and `{returnUrl}` (optional deep link back to the mobile app), each
+ * URL-encoded. `null` when no link is configured.
  */
 export function formatAppLink(
   template: string | null,
-  values: { code: string; extid: string; terminal: string },
+  values: { code: string; extid: string; terminal: string; returnUrl?: string | null },
 ): string | null {
   if (!template) return null;
   return template
     .replaceAll('{code}', encodeURIComponent(values.code))
     .replaceAll('{extid}', encodeURIComponent(values.extid))
-    .replaceAll('{terminal}', encodeURIComponent(values.terminal));
+    .replaceAll('{terminal}', encodeURIComponent(values.terminal))
+    .replaceAll('{returnUrl}', encodeURIComponent(values.returnUrl ?? ''));
 }
 
 type RecordXml = Partial<QrPaymentRecord> & { pointAddress?: string };

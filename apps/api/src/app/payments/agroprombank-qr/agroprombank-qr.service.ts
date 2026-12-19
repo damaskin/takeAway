@@ -585,7 +585,7 @@ export class AgroprombankQrService {
       return this.giveBack(updated, why);
     }
 
-    await this.settlement.announceHeld(payment.orderId);
+    await this.settlement.announceHeld(payment.orderId, { notifyCustomerPaid: true });
     return updated;
   }
 
@@ -808,11 +808,18 @@ export class AgroprombankQrService {
       typeof raw['qrCode'] === 'string'
         ? raw['qrCode']
         : formatQrCode(this.config.codeFormat, { terminal, amountKopecks: payment.amountCents, extid });
+    const returnUrl = this.mobileReturnUrl(payment.orderId);
     return {
       code,
-      appLink: formatAppLink(this.config.appLink, { code, extid, terminal }),
+      appLink: formatAppLink(this.config.appLink, { code, extid, terminal, returnUrl }),
       expiresAt: invoiceExpiry(payment, this.config.lifetimeMinutes).toISOString(),
     };
+  }
+
+  private mobileReturnUrl(orderId: string): string {
+    const base = this.config.mobileReturnBase ?? 'takeaway://pay';
+    const separator = base.includes('?') ? '&' : '?';
+    return `${base}${separator}orderId=${encodeURIComponent(orderId)}&status=pending`;
   }
 
   private toAdminView(payment: Payment): QrPaymentAdminView {

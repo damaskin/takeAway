@@ -8,6 +8,10 @@ takeAway lets customers pre-order coffee and food for pickup from partner coffee
 - Account deletion: Profile -> Delete account (Apple-linked accounts are asked to confirm with Apple, and the Apple tokens are revoked).
 - Privacy Policy: https://takeaway.md/privacy, Terms: https://takeaway.md/terms, Support: https://takeaway.md/support
 
+New in 1.9.1:
+- Improved return flow after paying by QR in Agroprombank's app: an immediate "Payment received" push notification returns directly to the order screen on tap without duplicating screens, plus a return hint on the QR screen.
+- Fixed a brief button label flicker on checkout when placing an order.
+
 New in 1.9.0:
 - "Оплата мобильным платежом": after checkout the app shows a QR invoice (5-minute timer) to pay in Agroprombank's own banking app; the order reaches the kitchen once the bank confirms the payment. "Отменить заказ" closes the invoice and cancels the unpaid order.
 - takeAway promotions and a welcome bonus: the discount is filled into the order automatically and listed under Profile -> "Мои бонусы".

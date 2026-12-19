@@ -266,7 +266,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             PrimaryButton(
               loading: state.submitting,
               onPressed: belowMinimum || closed || !controller.canPay(cart, store) ? null : _submit,
-              label: state.placedOrderId != null && paysOnline
+              label: state.placedOrderId != null && state.error != null && paysOnline
                   ? l10n.retryPayment
                   : paysOnline
                   ? l10n.placeOrderPay(context.money(breakdown.totalCents, store.currency))

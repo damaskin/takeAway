@@ -13,6 +13,7 @@ import '../core/storage/app_prefs.dart';
 import '../core/theme/tokens.dart';
 import '../features/cart/cart_controller.dart';
 import '../features/catalog/catalog_providers.dart';
+import '../features/checkout/qr_payment.dart';
 import '../features/checkout/web_payment.dart';
 import '../features/inbox/inbox_providers.dart';
 import '../features/orders/orders_providers.dart';
@@ -106,9 +107,53 @@ class _AppShellState extends ConsumerState<AppShell> {
     super.dispose();
   }
 
+  Uri _topUri(GoRouter router) {
+    final config = router.routerDelegate.currentConfiguration;
+    final last = config.lastOrNull;
+    if (last is ImperativeRouteMatch) return last.matches.uri;
+    return config.uri;
+  }
+
+  /// Opens [orderId] after a push tap or a bank return link without stacking a
+  /// duplicate screen: refreshes in place when already on that order, and
+  /// replaces or pops that order's QR payment screen when returning from it.
+  void _showOrder(String orderId, {bool watchPayment = false, bool celebrate = false}) {
+    final router = GoRouter.of(context);
+    // The top-most route, pushed ones included (`uri` only has the base).
+    final top = router.routerDelegate.currentConfiguration.lastOrNull?.matchedLocation;
+    if (top == '/order/$orderId') {
+      final notifier = ref.read(orderProvider(orderId).notifier);
+      unawaited(watchPayment ? notifier.watchPayment() : notifier.refresh());
+      return;
+    }
+    if (top == '/order/$orderId/qr') {
+      final fromCheckout = _topUri(router).queryParameters['placed'] == '1';
+      if (fromCheckout) {
+        unawaited(router.pushReplacement(Routes.order(orderId, placed: celebrate)));
+      } else if (router.canPop()) {
+        router.pop(celebrate);
+        final notifier = ref.read(orderProvider(orderId).notifier);
+        unawaited(watchPayment ? notifier.watchPayment() : notifier.refresh());
+      } else {
+        router.go(Routes.order(orderId));
+      }
+      return;
+    }
+    unawaited(router.push(Routes.order(orderId)));
+  }
+
   void _openFromPush(PushMessage message) {
+    if (!ref.read(isSignedInProvider)) return;
+    final orderId = message.orderId;
+    if (orderId != null) {
+      ref.invalidate(ordersProvider);
+      final qrPaid = message.kind == 'order_paid';
+      if (qrPaid) unawaited(ref.read(qrPaidOrdersProvider).add(orderId));
+      _showOrder(orderId, watchPayment: qrPaid, celebrate: qrPaid);
+      return;
+    }
     final routes = pushRoutes(message);
-    if (routes.isEmpty || !ref.read(isSignedInProvider)) return;
+    if (routes.isEmpty) return;
     final router = GoRouter.of(context);
     // Already on «Уведомления»: the message opens over it.
     final top = router.routerDelegate.currentConfiguration.lastOrNull?.matchedLocation;
@@ -145,14 +190,7 @@ class _AppShellState extends ConsumerState<AppShell> {
     if (!ref.read(isSignedInProvider)) return;
     ref.invalidate(ordersProvider);
 
-    final router = GoRouter.of(context);
-    // The top-most route, pushed ones included (`uri` only has the base).
-    final top = router.routerDelegate.currentConfiguration.lastOrNull?.matchedLocation;
-    if (top == '/order/${payment.orderId}') {
-      unawaited(ref.read(orderProvider(payment.orderId).notifier).watchPayment());
-    } else {
-      unawaited(router.push(Routes.order(payment.orderId)));
-    }
+    _showOrder(payment.orderId, watchPayment: true, celebrate: payment.status != PaymentReturnStatus.fail);
     if (payment.status == PaymentReturnStatus.fail) {
       Snack.show(context, AppLocalizations.of(context).webPaymentFailed, icon: Icons.error_outline_rounded);
     }
@@ -160,9 +198,13 @@ class _AppShellState extends ConsumerState<AppShell> {
 
   void _showForegroundPush(PushMessage message) {
     if (message.isInbox) _refreshInbox();
-    // A push about an order that is already on screen would be noise.
-    final location = GoRouter.of(context).routerDelegate.currentConfiguration.uri.path;
-    if (message.orderId != null && location == '/order/${message.orderId}') return;
+    // A push about an order that is already on screen (or on its QR screen)
+    // would be noise.
+    final config = GoRouter.of(context).routerDelegate.currentConfiguration;
+    final top = config.lastOrNull?.matchedLocation ?? config.uri.path;
+    if (message.orderId != null && (top == '/order/${message.orderId}' || top == '/order/${message.orderId}/qr')) {
+      return;
+    }
     final text = [message.title, message.body].whereType<String>().join(' · ');
     if (text.isEmpty) return;
     final l10n = AppLocalizations.of(context);
