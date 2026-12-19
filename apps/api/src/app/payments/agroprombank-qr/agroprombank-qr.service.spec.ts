@@ -96,6 +96,7 @@ describe('AgroprombankQrService', () => {
       terminalId: TERMINAL,
       codeFormat: '{terminal}:{rub}:{extid}',
       appLink: 'https://bank.example/pay?qr={code}',
+      mobileReturnBase: 'takeaway://pay',
       lifetimeMinutes: 10,
       timeoutMs: 15_000,
       invoicePrefix: '1',
@@ -303,7 +304,18 @@ describe('AgroprombankQrService', () => {
       expect(db.payments.get(payment.id)).toMatchObject({ status: 'REQUIRES_ACTION', providerRef: '5229848' });
       expect(db.payments.get(payment.id)?.rawJson).toMatchObject({ qrPaymentId: '5229848', rrn: '000602981706' });
       expect(settlement.announceHeld).toHaveBeenCalledTimes(1);
+      expect(settlement.announceHeld).toHaveBeenCalledWith('order-1', { notifyCustomerPaid: true });
       expect(holds.release).not.toHaveBeenCalled();
+    });
+
+    it('expands {returnUrl} in AGROPROMBANK_QR_APP_LINK with the mobile return link', async () => {
+      db.addOrder('order-1', 1250);
+      config['appLink'] = 'https://bank.example/pay?qr={code}&back={returnUrl}';
+      config['mobileReturnBase'] = 'takeawaytest://pay';
+      const started = await service.startPayment('user-1', 'order-1');
+      expect(started.qr?.appLink).toContain(
+        `&back=${encodeURIComponent('takeawaytest://pay?orderId=order-1&status=pending')}`,
+      );
     });
 
     it('records which unit the bank wrote the sum in', async () => {

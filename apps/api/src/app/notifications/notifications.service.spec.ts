@@ -452,6 +452,30 @@ describe('NotificationsService — kitchen policy messages', () => {
     expect(h.sent()?.message.body).toBe('Заведение не подтвердило заказ вовремя. Деньги вернутся на карту.');
   });
 
+  it('sends «Оплата прошла» as an order_paid push with the order id, honouring the opt-out', async () => {
+    const ru = setup();
+    await ru.service.notifyOrderPaid(order);
+    expect(ru.sent()?.message).toEqual({
+      kind: 'order_paid',
+      title: 'Оплата прошла · #A42',
+      body: 'Заказ передан точке — нажмите, чтобы вернуться в takeAway.',
+      orderId: 'order-1',
+    });
+
+    const en = setup({ locale: 'EN' });
+    await en.service.notifyOrderPaid(order);
+    expect(en.sent()?.message).toEqual({
+      kind: 'order_paid',
+      title: 'Payment received · #A42',
+      body: 'Your order is with the store — tap to return to takeAway.',
+      orderId: 'order-1',
+    });
+
+    const optedOut = setup({ notifyOrderUpdates: false });
+    await optedOut.service.notifyOrderPaid(order);
+    expect(optedOut.fcm.attempt).not.toHaveBeenCalled();
+  });
+
   it('sends «Немного задерживаемся» as an order_delayed push with the order id, honouring the opt-out', async () => {
     const h = setup();
     await h.service.notifyOrderDelayed(order);

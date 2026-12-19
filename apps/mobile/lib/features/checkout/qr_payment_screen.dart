@@ -300,14 +300,12 @@ class _PendingBody extends StatelessWidget {
         _Countdown(expiresAt: code.expiresAt),
         const SizedBox(height: 16),
         Text(l10n.qrPayScanHint, textAlign: TextAlign.center, style: context.text.bodyMedium),
-        if (code.appLinkUri == null) ...[
-          const SizedBox(height: 6),
-          Text(
-            l10n.qrPayOtherDevice,
-            textAlign: TextAlign.center,
-            style: context.text.bodyMedium?.copyWith(color: brand.textSecondary),
-          ),
-        ],
+        const SizedBox(height: 6),
+        Text(
+          code.appLinkUri == null ? l10n.qrPayOtherDevice : l10n.qrPayReturnHint,
+          textAlign: TextAlign.center,
+          style: context.text.bodyMedium?.copyWith(color: brand.textSecondary),
+        ),
         const SizedBox(height: 20),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
