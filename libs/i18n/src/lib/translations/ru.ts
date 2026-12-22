@@ -2120,6 +2120,7 @@ export const TRANSLATIONS_RU = {
       /** Under the amount of an order with discounts takeAway funds (its promo, points). */
       fundedLine: 'гость оплатил {{paid}} · {{funded}} компенсирует takeAway',
       brandDiscountLine: 'по меню {{menu}} · скидка бренда {{discount}}',
+      refundedLine: 'возврат {{refunded}}',
       status: {
         CREATED: 'Новый',
         PAID: 'В очереди',
@@ -3476,7 +3477,7 @@ export const TRANSLATIONS_RU = {
       /** Maxim's three figures and the result, the same for both sides. */
       figures: {
         cardNet: 'Всего оплачено картами',
-        cardNetNote: 'заказов с картой: {{count}} · возвраты {{refunded}}',
+        cardNetNote: 'оплачено {{captured}} − возвращено {{refunded}} · заказов с картой: {{count}}',
         cardNetWhere: {
           brand: 'эти деньги сразу приходят вам',
           platform: 'эти деньги сразу приходят бренду',

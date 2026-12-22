@@ -123,6 +123,19 @@ describe('AdminOrdersPage — the amount column', () => {
     expect(amount?.querySelector('[data-testid="order-funded"]')).toBeNull();
   });
 
+  it('marks a refunded order, whatever its status: the amount alone reads as money kept', async () => {
+    const fixture = await render([
+      summary({ id: 'o5', orderCode: '1933', status: 'PICKED_UP', totalCents: 100, refundedCents: 100 }),
+      summary({ id: 'o6', orderCode: '7466', status: 'PICKED_UP', totalCents: 100, refundedCents: 0 }),
+      // An API older than the field.
+      summary({ id: 'o7', orderCode: '1688', status: 'PICKED_UP', totalCents: 100 }),
+    ]);
+    const amounts = [...(fixture.nativeElement as HTMLElement).querySelectorAll('[data-testid="order-amount"]')];
+    expect(text(amounts[0])).toBe('1 MDL возврат 1 MDL');
+    expect(text(amounts[1])).toBe('1 MDL');
+    expect(text(amounts[2])).toBe('1 MDL');
+  });
+
   it('hands the funded amount to the detail panel, which splits out the points', async () => {
     const fixture = await render([
       summary({ id: 'o2', orderCode: '1002', totalCents: 3000, takeawayFundedCents: 2000 }),

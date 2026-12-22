@@ -2080,6 +2080,7 @@ export const TRANSLATIONS_EN: TranslationTree = {
       empty: 'No orders match the current filter.',
       fundedLine: 'guest paid {{paid}} · takeAway compensates {{funded}}',
       brandDiscountLine: 'menu price {{menu}} · brand discount {{discount}}',
+      refundedLine: 'refunded {{refunded}}',
       status: {
         CREATED: 'New',
         PAID: 'Queued',
@@ -3431,7 +3432,7 @@ export const TRANSLATIONS_EN: TranslationTree = {
       noBrand: 'Pick a brand in the header.',
       figures: {
         cardNet: 'Paid by card in total',
-        cardNetNote: 'card orders: {{count}} · refunds {{refunded}}',
+        cardNetNote: 'paid {{captured}} − refunded {{refunded}} · card orders: {{count}}',
         cardNetWhere: {
           brand: 'this money goes straight to you',
           platform: 'this money goes straight to the brand',

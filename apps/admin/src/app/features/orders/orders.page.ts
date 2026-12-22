@@ -177,6 +177,15 @@ type StatusFilter = OrderStatus | 'ALL';
                         }}</span
                       >
                     }
+                    @if (refunded(o) > 0) {
+                      <span
+                        data-testid="order-refunded"
+                        style="display: block; margin-top: 2px; font-size: 11px; font-weight: 600; color: var(--color-berry); white-space: nowrap"
+                        >{{
+                          'admin.orders.refundedLine' | translate: { refunded: price(refunded(o), o.currency) }
+                        }}</span
+                      >
+                    }
                   </td>
                   <td style="text-align: center">
                     <span
@@ -391,6 +400,15 @@ export class AdminOrdersPage implements OnInit {
    */
   brandDiscount(order: AdminOrderSummary): number {
     return Math.max(0, order.brandDiscountCents ?? 0);
+  }
+
+  /**
+   * What went back to the guest. The amount above stays as charged and a
+   * picked-up order keeps its status, so without this line the column does
+   * not add up to «Всего оплачено картами» in «Расчёты» (Maxim, 2026-12-22).
+   */
+  refunded(order: AdminOrderSummary): number {
+    return Math.max(0, order.refundedCents ?? 0);
   }
 
   /** On the store's clock: that is the time the barista and the customer agreed on. */

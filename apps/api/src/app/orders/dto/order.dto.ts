@@ -463,6 +463,13 @@ export class AdminOrderSummaryDto extends OrderSummaryDto {
       'gives it, takeAway does not compensate it. 0 without one.',
   })
   brandDiscountCents!: number;
+
+  @ApiProperty({
+    description:
+      'What went back to the guest over the payments of the order. totalCents does not change with a refund, and an ' +
+      'order refunded after pickup keeps its status, so this is what tells it apart. 0 without a refund.',
+  })
+  refundedCents!: number;
 }
 
 /** A row of the customer's own order history (`GET /me/orders`). */
