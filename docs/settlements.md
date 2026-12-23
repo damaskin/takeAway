@@ -66,6 +66,11 @@ discount (`promoDiscountCents`), what guests paid by card for them
 calculation spelled out under it. An order on the code is one whose
 discount, less the points and a takeAway promo, is above 0.
 
+**Checking against «Заказы».** The order list has every order, paid or not, and an order refunded after pickup keeps
+its status and its amount. To get «Всего оплачено картами» from it: take the orders the store accepted (or, never
+accepted, the guest paid) within the period, whatever their status, leave out the ones never paid by card, and
+subtract the «возврат» under the amount. «По дням» shows sales, refunds and card money for each day.
+
 Every counted order with no card money is shown separately, never hidden:
 
 - **orders at 0** — the brand's promo or a gift card covered everything

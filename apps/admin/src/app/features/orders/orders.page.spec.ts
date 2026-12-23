@@ -73,7 +73,7 @@ const POINTS_DETAIL: AdminOrderDetail = {
  * points and takes its commission on the full amount, so the business sees
  * the full amount of such an order, with what the guest paid under it.
  */
-describe('AdminOrdersPage — the amount column', () => {
+describe('AdminOrdersPage', () => {
   async function render(orders: AdminOrderSummary[]) {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
@@ -134,6 +134,42 @@ describe('AdminOrdersPage — the amount column', () => {
     expect(text(amounts[0])).toBe('1 MDL возврат 1 MDL');
     expect(text(amounts[1])).toBe('1 MDL');
     expect(text(amounts[2])).toBe('1 MDL');
+  });
+
+  it("dates each order on the store's clock, so it can be matched to a period of «Расчёты»", async () => {
+    const fixture = await render([
+      // 22:30 UTC is already the next day at the store.
+      summary({ id: 'o8', createdAt: '2026-12-20T22:30:00.000Z', storeTimezone: 'Europe/Chisinau' }),
+    ]);
+    const placed = (fixture.nativeElement as HTMLElement).querySelector('[data-testid="order-placed"]');
+    expect(text(placed)).toMatch(/^21 дек\.?, 00:30 /);
+  });
+
+  it('has a filter for every status in the list, so the counts add up to «Все заказы»', async () => {
+    const labels = async (orders: AdminOrderSummary[]) => {
+      const fixture = await render(orders);
+      return [...(fixture.nativeElement as HTMLElement).querySelectorAll('aside button')].map((b) => text(b));
+    };
+    expect(
+      await labels([
+        summary({ id: 'a', status: 'PICKED_UP' }),
+        summary({ id: 'b', status: 'CANCELLED' }),
+        summary({ id: 'c', status: 'EXPIRED' }),
+        summary({ id: 'd', status: 'CREATED' }),
+      ]),
+    ).toEqual([
+      'Все заказы 4',
+      'Новый 1',
+      'В очереди 0',
+      'Принят 0',
+      'Готовится 0',
+      'Готов 0',
+      'Выдан 1',
+      'Отменён 1',
+      'Истёк 1',
+    ]);
+    // Unpaid and delivery statuses take no room while there are none.
+    expect(await labels([summary({ id: 'a', status: 'PICKED_UP' })])).not.toContain('Новый 0');
   });
 
   it('hands the funded amount to the detail panel, which splits out the points', async () => {

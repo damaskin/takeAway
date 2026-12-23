@@ -494,6 +494,44 @@ describe('computeSettlement', () => {
     expect(result.firstSettledDay).toBe('2026-09-20');
   });
 
+  it("adds up Maxim's check of 2026-12-22: 12 taken − 3 given back = 9, the order after the period out", () => {
+    const paid = (id: string, day: string, cents = 100, refundedCents = 0) =>
+      order({
+        id,
+        settledAt: at(`${day}T10:00:00Z`),
+        subtotalCents: cents,
+        totalCents: cents,
+        capturedCents: cents,
+        refundedCents,
+        hasCapture: true,
+      });
+    const rows = [
+      // Paid, then cancelled by the store and refunded: under «Отменён» in the order list.
+      paid('3987', '2026-12-07', 100, 100),
+      paid('2720', '2026-12-07', 100, 100),
+      paid('7466', '2026-12-07'),
+      paid('1250', '2026-12-07', 500),
+      // Handed over, refunded afterwards: still «Выдан».
+      paid('1933', '2026-12-07', 100, 100),
+      paid('1688', '2026-12-14'),
+      paid('7009', '2026-12-14'),
+      paid('6880', '2026-12-14'),
+      // The day after the period.
+      paid('5347', '2026-12-21'),
+    ];
+    const december = { start: at('2026-11-01T00:00:00Z'), end: at('2026-12-21T00:00:00Z'), days: [] };
+    expect(computeSettlement(rows, [], 1000, december, utcDay).totals).toMatchObject({
+      cardOrders: 8,
+      salesCents: 1200,
+      capturedCents: 1200,
+      refundedCents: 300,
+      cardNetCents: 900,
+      commissionBaseCents: 900,
+      commissionCents: 90,
+      netCents: 90,
+    });
+  });
+
   it('ignores orders settled after the period', () => {
     const rows = [order({ settledAt: at('2026-10-04T00:00:00Z'), capturedCents: 1000, hasCapture: true })];
     const result = computeSettlement(rows, [], 1500, window, utcDay);

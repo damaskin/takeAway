@@ -3478,6 +3478,8 @@ export const TRANSLATIONS_RU = {
       figures: {
         cardNet: 'Всего оплачено картами',
         cardNetNote: 'оплачено {{captured}} − возвращено {{refunded}} · заказов с картой: {{count}}',
+        /** Two of the three refunds Maxim looked for were under «Отменён». */
+        cardNetRefunds: 'возвраты — по выданным и отменённым заказам: в «Заказах» под их суммой стоит «возврат»',
         cardNetWhere: {
           brand: 'эти деньги сразу приходят вам',
           platform: 'эти деньги сразу приходят бренду',

@@ -3433,6 +3433,7 @@ export const TRANSLATIONS_EN: TranslationTree = {
       figures: {
         cardNet: 'Paid by card in total',
         cardNetNote: 'paid {{captured}} − refunded {{refunded}} · card orders: {{count}}',
+        cardNetRefunds: 'refunds of picked-up and cancelled orders alike: «Orders» says «refunded» under their amount',
         cardNetWhere: {
           brand: 'this money goes straight to you',
           platform: 'this money goes straight to the brand',

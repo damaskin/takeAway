@@ -271,6 +271,15 @@ describe('SettlementsPage', () => {
       expect(textOf('figure-card')).toContain(
         'Всего оплачено картами 9 руб. оплачено 12 руб. − возвращено 3 руб. · заказов с картой: 8',
       );
+      // Two of the three were cancelled orders, which he had not looked at.
+      expect(textOf('figure-card-refunds')).toBe(
+        'возвраты — по выданным и отменённым заказам: в «Заказах» под их суммой стоит «возврат»',
+      );
+    });
+
+    it('says nothing about refunds without any', async () => {
+      await render('SUPER_ADMIN', report({ totals: { ...totals, refundedCents: 0 } }));
+      expect(byTestId('figure-card-refunds')).toBeNull();
     });
 
     it('says who owes whom when the commission is larger, and «В расчёте» at zero', async () => {
@@ -345,6 +354,7 @@ describe('SettlementsPage', () => {
         'Промокоды бренда',
         'Подарочные карты',
         'Доставка',
+        'Возвраты',
         'Оплачено картами',
         'Компенсация по акциям',
         'Компенсация по баллам',
