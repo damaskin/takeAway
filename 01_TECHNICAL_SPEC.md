@@ -1103,7 +1103,7 @@ GET/POST/DELETE        /admin/stores/:storeId/riders[/:userId]   // POST: 409 RI
 GET    /admin/orders/:id             → состав, платежи, возвраты, лента событий (scope как у списка; 404 вне scope);
                                      //   + cancelledAt, expiredAt, cancelledBy, cancelReason, cancelComment, cancelMoney (блок «Отмена», с 2026-11-09);
                                      //   ответ банка на отклонённую карту — в событии отмены (payload.bankMessage)
-GET                    /admin/orders                     (фильтрация по store/brand/status; у строки takeawayFundedCents — акция takeAway + баллы, полная сумма для бизнеса = totalCents + takeawayFundedCents; subtotalCents — цена по меню, brandDiscountCents — скидка промокода бренда, её takeAway не компенсирует, с 2026-11-17)
+GET                    /admin/orders                     (фильтрация по store/brand/status; у строки takeawayFundedCents — акция takeAway + баллы, полная сумма для бизнеса = totalCents + takeawayFundedCents; subtotalCents — цена по меню, brandDiscountCents — скидка промокода бренда, её takeAway не компенсирует, с 2026-11-17; refundedCents — возвращено гостю, totalCents при возврате не меняется, с 2026-12-22)
 POST                   /admin/orders/:id/refund          { amountCents?, reason?, note? } → Stripe refund (full/partial)
 GET/POST               /admin/promo                      // PRO (promo); статус в ответе — «по факту»
 GET/PATCH              /admin/promo/:id                  // PRO: правка черновика / запланированного или на паузе без использований

@@ -50,6 +50,8 @@ export interface AdminOrderSummary {
   subtotalCents?: number;
   /** The brand's own promo discount — not compensated by takeAway. Absent from an API older than 2026-11-17. */
   brandDiscountCents?: number;
+  /** What went back to the guest; `totalCents` stays as charged. Absent from an API older than 2026-12-22. */
+  refundedCents?: number;
 }
 
 export interface AdminOrderItem {

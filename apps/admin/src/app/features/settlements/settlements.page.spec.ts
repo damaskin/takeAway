@@ -262,6 +262,26 @@ describe('SettlementsPage', () => {
       expect(textOf('figure-net')).toContain('takeAway должен вам 7,50 руб.');
     });
 
+    // Maxim's check of 2026-12-22: «возвраты 3 руб.» alone read as three refunds.
+    it('spells out how the card money adds up: paid − refunded', async () => {
+      await render(
+        'SUPER_ADMIN',
+        report({ totals: { ...totals, cardOrders: 8, capturedCents: 1200, refundedCents: 300, cardNetCents: 900 } }),
+      );
+      expect(textOf('figure-card')).toContain(
+        'Всего оплачено картами 9 руб. оплачено 12 руб. − возвращено 3 руб. · заказов с картой: 8',
+      );
+      // Two of the three were cancelled orders, which he had not looked at.
+      expect(textOf('figure-card-refunds')).toBe(
+        'возвраты — по выданным и отменённым заказам: в «Заказах» под их суммой стоит «возврат»',
+      );
+    });
+
+    it('says nothing about refunds without any', async () => {
+      await render('SUPER_ADMIN', report({ totals: { ...totals, refundedCents: 0 } }));
+      expect(byTestId('figure-card-refunds')).toBeNull();
+    });
+
     it('says who owes whom when the commission is larger, and «В расчёте» at zero', async () => {
       await render('BRAND_ADMIN', report({ totals: { ...totals, netCents: 1250 } }));
       expect(textOf('figure-net')).toContain('Вы должны takeAway 12,50 руб.');
@@ -334,6 +354,7 @@ describe('SettlementsPage', () => {
         'Промокоды бренда',
         'Подарочные карты',
         'Доставка',
+        'Возвраты',
         'Оплачено картами',
         'Компенсация по акциям',
         'Компенсация по баллам',

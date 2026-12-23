@@ -688,13 +688,18 @@ export class OrdersService {
       where,
       orderBy: { createdAt: 'desc' },
       take: Math.min(200, Math.max(1, params.take ?? 50)),
-      include: { items: { select: { quantity: true } }, store: { select: { name: true, timezone: true } } },
+      include: {
+        items: { select: { quantity: true } },
+        store: { select: { name: true, timezone: true } },
+        payments: { select: { refundedCents: true } },
+      },
     });
     return orders.map((o) => ({
       ...this.toSummary(o),
       takeawayFundedCents: takeawayFundedCents(o),
       subtotalCents: o.subtotalCents,
       brandDiscountCents: brandDiscountCents(o),
+      refundedCents: o.payments.reduce((sum, p) => sum + p.refundedCents, 0),
     }));
   }
 

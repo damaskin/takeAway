@@ -30,6 +30,7 @@ const DAY_COLUMNS: ReadonlyArray<keyof SettlementTotals> = [
   'promoDiscountCents',
   'giftCardCents',
   'deliveryFeeCents',
+  'refundedCents',
   'cardNetCents',
   'takeawayCompensationCents',
   'pointsCompensationCents',
@@ -198,8 +199,18 @@ interface WaitingLine {
             <span class="st-fig-value">{{ money(r.totals.cardNetCents) }}</span>
             <span class="st-fig-note">{{
               'admin.settlements.figures.cardNetNote'
-                | translate: { count: r.totals.cardOrders, refunded: money(r.totals.refundedCents) }
+                | translate
+                  : {
+                      count: r.totals.cardOrders,
+                      captured: money(r.totals.capturedCents),
+                      refunded: money(r.totals.refundedCents),
+                    }
             }}</span>
+            @if (r.totals.refundedCents) {
+              <span class="st-fig-note" data-testid="figure-card-refunds">{{
+                'admin.settlements.figures.cardNetRefunds' | translate
+              }}</span>
+            }
             <span class="st-fig-note">{{ 'admin.settlements.figures.cardNetWhere.' + viewer() | translate }}</span>
           </article>
           <article class="st-fig" data-testid="figure-compensation">

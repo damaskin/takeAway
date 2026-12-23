@@ -187,7 +187,7 @@ function harness() {
     },
     stopListEntry: { findMany: jest.fn().mockResolvedValue([]) },
     user: { findUnique: jest.fn().mockResolvedValue({ name: 'Иван Петров' }) },
-    order: { findUnique: jest.fn(), count: jest.fn().mockResolvedValue(1) },
+    order: { findUnique: jest.fn(), findMany: jest.fn(), count: jest.fn().mockResolvedValue(1) },
     // The order is written in an interactive transaction; the cart fix-up in
     // a batch one.
     $transaction: jest.fn((arg: unknown) =>
@@ -640,6 +640,48 @@ describe('OrdersService.create — unpaid orders', () => {
     await service.create('user-1', placeOrder);
 
     expect(tx.order.create).toHaveBeenCalled();
+  });
+});
+
+describe('OrdersService.listForAdmin', () => {
+  it('says what went back to the guest; the amount and the status stay as they were', async () => {
+    const { service, prisma } = harness();
+    const row = (orderCode: string, status: string, refunds: number[]) => ({
+      id: orderCode,
+      orderCode,
+      status,
+      pickupMode: 'ASAP',
+      pickupAt: new Date('2026-12-07T10:50:00Z'),
+      createdAt: new Date('2026-12-07T10:38:00Z'),
+      subtotalCents: 100,
+      discountCents: 0,
+      pointsDiscountCents: 0,
+      takeawayDiscountCents: 0,
+      totalCents: 100,
+      currency: 'RUP',
+      storeId: 'store-1',
+      store: { name: 'Покровская', timezone: 'Europe/Chisinau' },
+      items: [{ quantity: 1 }],
+      payments: refunds.map((refundedCents) => ({ refundedCents })),
+      cancelledBy: null,
+      cancelReason: null,
+    });
+    prisma.order.findMany.mockResolvedValue([
+      row('1933', 'PICKED_UP', [100]),
+      // A declined attempt first, then the payment that went through.
+      row('2720', 'CANCELLED', [0, 100]),
+      row('7466', 'PICKED_UP', [0]),
+      row('0271', 'CANCELLED', []),
+    ]);
+
+    const list = await service.listForAdmin({ brandId: 'brand-a' });
+
+    expect(list.map((o) => [o.orderCode, o.status, o.totalCents, o.refundedCents])).toEqual([
+      ['1933', 'PICKED_UP', 100, 100],
+      ['2720', 'CANCELLED', 100, 100],
+      ['7466', 'PICKED_UP', 100, 0],
+      ['0271', 'CANCELLED', 100, 0],
+    ]);
   });
 });
 

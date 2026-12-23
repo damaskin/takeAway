@@ -177,6 +177,15 @@ type StatusFilter = OrderStatus | 'ALL';
                         }}</span
                       >
                     }
+                    @if (refunded(o) > 0) {
+                      <span
+                        data-testid="order-refunded"
+                        style="display: block; margin-top: 2px; font-size: 11px; font-weight: 600; color: var(--color-berry); white-space: nowrap"
+                        >{{
+                          'admin.orders.refundedLine' | translate: { refunded: price(refunded(o), o.currency) }
+                        }}</span
+                      >
+                    }
                   </td>
                   <td style="text-align: center">
                     <span
@@ -186,8 +195,14 @@ type StatusFilter = OrderStatus | 'ALL';
                       >{{ statusLabel(o.status) | translate }}</span
                     >
                   </td>
-                  <td style="font-size: 12px; color: var(--color-text-tertiary); text-align: right">
-                    {{ timeAgo(o.createdAt) }}
+                  <td
+                    data-testid="order-placed"
+                    style="font-size: 12px; color: var(--color-text-secondary); text-align: right; white-space: nowrap"
+                  >
+                    {{ placedAt(o) }}
+                    <span style="display: block; margin-top: 2px; font-size: 11px; color: var(--color-text-tertiary)">{{
+                      timeAgo(o.createdAt)
+                    }}</span>
                   </td>
                 </tr>
               }
@@ -208,7 +223,7 @@ type StatusFilter = OrderStatus | 'ALL';
             {{ 'admin.orders.columns.status' | translate }}
           </h3>
           <div class="flex flex-col" style="gap: 4px">
-            @for (f of statusFilters; track f.key) {
+            @for (f of visibleFilters(); track f.key) {
               <button
                 type="button"
                 (click)="setStatus(f.key)"
@@ -296,15 +311,25 @@ export class AdminOrdersPage implements OnInit {
     return order?.takeawayFundedCents ?? null;
   });
 
-  readonly statusFilters: Array<{ key: StatusFilter; label: string }> = [
+  /** `rare` ones are listed only while the list has such orders. */
+  readonly statusFilters: Array<{ key: StatusFilter; label: string; rare?: boolean }> = [
     { key: 'ALL', label: 'admin.orders.filters.all' },
+    { key: 'CREATED', label: 'admin.orders.status.CREATED', rare: true },
     { key: 'PAID', label: 'admin.orders.status.PAID' },
     { key: 'ACCEPTED', label: 'admin.orders.status.ACCEPTED' },
     { key: 'IN_PROGRESS', label: 'admin.orders.status.IN_PROGRESS' },
     { key: 'READY', label: 'admin.orders.status.READY' },
     { key: 'PICKED_UP', label: 'admin.orders.status.PICKED_UP' },
+    { key: 'OUT_FOR_DELIVERY', label: 'admin.orders.status.OUT_FOR_DELIVERY', rare: true },
+    { key: 'DELIVERED', label: 'admin.orders.status.DELIVERED', rare: true },
     { key: 'CANCELLED', label: 'admin.orders.status.CANCELLED' },
+    { key: 'EXPIRED', label: 'admin.orders.status.EXPIRED' },
   ];
+
+  /** Every status the list has is here, so the counts add up to «Все заказы». */
+  readonly visibleFilters = computed(() =>
+    this.statusFilters.filter((f) => !f.rare || this.activeStatus() === f.key || this.statusCount(f.key) > 0),
+  );
 
   readonly filtered = computed(() => {
     const list = this.orders();
@@ -393,9 +418,27 @@ export class AdminOrdersPage implements OnInit {
     return Math.max(0, order.brandDiscountCents ?? 0);
   }
 
+  /**
+   * What went back to the guest. The amount above stays as charged and a
+   * picked-up order keeps its status, so without this line the column does
+   * not add up to «Всего оплачено картами» in «Расчёты» (Maxim, 2026-12-22).
+   */
+  refunded(order: AdminOrderSummary): number {
+    return Math.max(0, order.refundedCents ?? 0);
+  }
+
   /** On the store's clock: that is the time the barista and the customer agreed on. */
   formatTime(iso: string, timeZone?: string | null): string {
     return this.fmt.time(iso, timeZone);
+  }
+
+  /**
+   * «21 дек., 13:35» on the store's clock — the clock the days of «Расчёты»
+   * run on. «1 дн назад» alone cannot say whether an order is in a period.
+   */
+  placedAt(order: AdminOrderSummary): string {
+    const tz = order.storeTimezone;
+    return `${this.fmt.dayMonth(order.createdAt, tz)}, ${this.fmt.time(order.createdAt, tz)}`;
   }
 
   timeAgo(iso: string): string {
